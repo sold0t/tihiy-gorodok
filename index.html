@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Дело в тихом городке</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,700;1,400&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#101d2b;--harbor:#1b3042;--edge:#32506a;--fog:#93b1c0;--text:#e8f0f2;--lamp:#f2b441;--red:#d9564b;--ok:#4fb387}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--night);color:var(--text);font:15px/1.4 Manrope,system-ui,sans-serif}
+#app{height:var(--tg-viewport-stable-height,100dvh);max-width:520px;margin:0 auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px}#head{flex:1;min-width:0}#chName{font:italic 400 14px Literata,serif;color:var(--fog);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+#dots{display:flex;gap:5px}#dots i{flex:1;height:5px;border-radius:5px;background:var(--edge)}#dots i.on{background:var(--lamp)}
+#scene{position:relative;height:30%;min-height:160px;flex:none;transition:height .35s;box-shadow:0 10px 24px #0008;z-index:1}#scene.big{height:42%}#scene::after{content:"";position:absolute;inset:auto 0 0;height:36px;background:linear-gradient(#101d2b00,#101d2b);pointer-events:none}#scene svg{display:block;width:100%;height:100%}
+main{flex:1;overflow-y:auto;padding:12px 16px 24px}main.in{animation:in .45s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font:700 30px/1.15 Literata,serif;margin-bottom:10px}h2{font:700 21px/1.2 Literata,serif;margin-bottom:8px}
+p{font:400 18px/1.5 Literata,serif;margin-bottom:10px}
+.talk{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}.talk svg{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid var(--edge)}.talk div{flex:1;background:var(--harbor);border-radius:4px 14px 14px 14px;padding:8px 12px}.talk b,p.say b{display:block;font:700 13px Manrope,system-ui,sans-serif;color:var(--lamp)}.talk p{margin:0;font-size:17px}p.say{border-left:3px solid var(--lamp);padding-left:12px}
+.cover{text-align:center}.cover h1{font-size:34px}.cover small{display:block;color:var(--lamp);font:700 14px Manrope,system-ui,sans-serif;margin-bottom:4px}
+.grid{display:grid;gap:6px;margin:0 auto 10px}.g3{grid-template-columns:repeat(3,1fr);max-width:270px}.g4{grid-template-columns:repeat(4,1fr);max-width:300px}.g6{grid-template-columns:repeat(6,1fr);max-width:300px;gap:3px}.g3 button,.g4 button{aspect-ratio:1;padding:0;font-size:28px}.g6 button{aspect-ratio:1;padding:0;font-size:18px;border-radius:6px;background:#16415a}
+.g3 button.lit{background:var(--lamp)}.g4 button.open{background:#e6ecee}.g4 button.found{background:var(--ok)}
+#slide{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:300px;margin:0 auto 10px}#slide button{aspect-ratio:1;padding:0;border:0;border-radius:3px;background-size:300% 300%;background-origin:border-box}#slide button.hole{background:#0007}
+.pans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.pans div{background:#0005;border-bottom:4px solid var(--fog);border-radius:8px;min-height:56px;padding:8px;text-align:center;font-size:20px}
+.jugs{display:flex;justify-content:center;gap:30px;align-items:flex-end;margin:10px 0}.jug{text-align:center}.jug i{display:flex;flex-direction:column-reverse;width:74px;border:3px solid var(--fog);border-top:0;border-radius:0 0 12px 12px;overflow:hidden}.jug i u{display:block;background:#3f8fb8;transition:height .3s}
+.flags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.flags svg{width:34px;height:26px;display:block}.flags button{min-width:0;padding:6px 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{font-size:13px;color:var(--fog);margin:8px 0}
+button{font:700 15px Manrope,system-ui,sans-serif;border:1px solid var(--edge);border-radius:12px;background:var(--harbor);color:var(--text);padding:11px 14px;cursor:pointer}
+button.main{display:block;width:100%;background:var(--lamp);border-color:var(--lamp);color:#2b1c00;margin-top:8px}
+button.wide{display:block;width:100%;margin-top:8px;text-align:left;font-weight:500}
+button.wide.sel{border-color:var(--lamp);background:#3a3620}
+button.ghost{background:none;color:var(--fog)}
+button:disabled{opacity:.4}
+.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.dial{display:flex;flex-direction:column;align-items:center;gap:6px}.dial b{font:700 34px Literata,serif;background:#0007;border-radius:10px;width:56px;text-align:center;padding:6px 0}.dial button{width:56px}
+#tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;max-width:320px;margin:0 auto}#tiles button{aspect-ratio:4/3;padding:0;border-radius:4px;background-size:300% 300%;background-origin:border-box;border:2px solid transparent}#tiles button.sel{border-color:var(--red)}
+#wires{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;max-width:260px;margin:0 auto 10px}#wires button{aspect-ratio:1;padding:0;border-radius:6px}#wires svg{display:block;width:100%;height:100%}
+.code{font:700 22px/1.5 Literata,serif;background:#0006;border-radius:12px;padding:12px;text-align:center;letter-spacing:1px;margin:8px 0}
+#book{position:fixed;inset:0;background:#000a;display:none;z-index:5;padding:20px 12px}#book.show{display:flex}
+#page{margin:auto;width:100%;max-width:480px;max-height:100%;overflow-y:auto;background:#e6ecee repeating-linear-gradient(#0000 0 27px,#9ab3c355 27px 28px);color:#16232e;border-radius:6px 16px 16px 6px;border-left:12px solid var(--red);box-shadow:5px 5px 0 #7a8b94,0 20px 40px #000a;padding:16px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#page .tabs button{margin:0;background:#c5d4dc;color:#16232e;border:0}#page .tabs button.on{background:#16232e;color:#fff}
+.entry{display:flex;gap:10px;margin-top:10px;background:#fff;border-radius:8px;padding:8px;box-shadow:0 2px 0 #0002;transform:rotate(-.4deg)}.entry:nth-child(even){transform:rotate(.5deg)}.entry>span{font-size:24px}.entry svg{flex:none;width:52px;height:52px;border-radius:50%}#page .entry p{margin:0;font-size:15px}
+#page p{font-size:16px}#page h2{margin-top:8px}#page button{width:100%;margin-top:8px}
+#toast{position:fixed;left:16px;right:16px;top:56px;max-width:360px;margin:auto;background:#e6ecee;color:#16232e;border-radius:12px;padding:11px;text-align:center;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}#toast.show{opacity:1}
+.beam{transform-origin:300px 46px;animation:beam 4s ease-in-out infinite alternate}@keyframes beam{from{transform:rotate(-9deg)}to{transform:rotate(14deg)}}
+.wave{animation:wave 7s linear infinite}.wave2{animation:wave 4.5s linear infinite reverse}@keyframes wave{to{transform:translateX(-100px)}}
+.fog{animation:fog 14s ease-in-out infinite alternate}@keyframes fog{to{transform:translateX(70px)}}
+.rain{animation:rain .55s linear infinite}@keyframes rain{to{transform:translate(-12px,40px)}}
+.flash{opacity:0;animation:flash 7s linear infinite}@keyframes flash{3%{opacity:.5}5%{opacity:0}7%{opacity:.35}10%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.beam,.wave,.wave2,.fog,.rain,.flash,main.in{animation:none}}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+
+/* свежий вид */
+body{background:radial-gradient(120% 60% at 50% 0,#1a3247,#0b151f 70%)}
+header{padding:10px 14px 8px}
+#chName{font:700 13px Manrope,system-ui,sans-serif;color:#cfe0e8}
+#dots i{height:4px;background:#ffffff1f}#dots i.on{background:linear-gradient(90deg,#ffd27a,#f29a41);box-shadow:0 0 8px #f2b44188}
+.icon{flex:none;width:40px;height:40px;min-width:0;padding:0;display:grid;place-items:center;border-radius:14px}.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon.off{color:#6d8695}
+#scene{margin:0 10px;border-radius:22px;overflow:hidden;box-shadow:0 14px 34px #0009,inset 0 0 0 1px #fff2}
+#scene::after{inset:0;height:auto;border-radius:22px;background:none;box-shadow:inset 0 0 0 1px #ffffff1a,inset 0 -30px 40px -20px #0b151f}
+#scene>svg{animation:drift 22s ease-in-out infinite alternate}@keyframes drift{to{transform:scale(1.07)}}
+.twinkle{animation:twinkle 3s ease-in-out infinite alternate}@keyframes twinkle{to{opacity:.15}}
+.mote{animation:mote 9s ease-in-out infinite alternate}@keyframes mote{to{transform:translate(14px,-22px);opacity:.1}}
+.shimmer{animation:twinkle 1.6s ease-in-out infinite alternate}
+h1,h2{letter-spacing:-.01em}
+p{font-size:17px}
+button{border:1px solid #ffffff1c;border-radius:16px;background:linear-gradient(#ffffff14,#ffffff08);box-shadow:0 4px 12px #0003;transition:transform .12s,background .2s,border-color .2s}
+button:active:not(:disabled){transform:scale(.96)}
+button.main{background:linear-gradient(135deg,#ffd478,#f09b3c);border:0;box-shadow:0 8px 22px #f2a54155;padding:14px;font-weight:800}
+button.ghost{background:none;box-shadow:none;border-color:#ffffff1c}
+button.wide.sel{background:linear-gradient(#f2b44140,#f2b4411c)}
+.talk svg{box-shadow:0 4px 12px #0007;border-color:#ffffff30}.talk div{background:linear-gradient(#ffffff12,#ffffff08);border:1px solid #ffffff14;border-radius:6px 18px 18px 18px}
+.how{margin:0 0 12px;border-radius:16px;background:#4aa3c41c;border:1px solid #6cc0de40;padding:10px 12px;font-size:13.5px}
+.how summary{font-weight:800;color:#9bdcf2;cursor:pointer}.how ol{padding-left:18px;margin-top:6px}.how li{margin-top:3px}
+.dial b,.code{box-shadow:inset 0 2px 10px #0008}
+#tiles button,#slide button{border-radius:8px;box-shadow:0 4px 10px #0006}
+.g6 button{background:linear-gradient(160deg,#1f5874,#123247)}
+.g3 button.lit{background:radial-gradient(#ffe6a8,#f2a541);box-shadow:0 0 22px #f2b44188}
+.g4 button.open{background:#eef3f5}.g4 button.found{background:linear-gradient(#5cc99c,#3a9c76)}
+#page{border-radius:10px 22px 22px 10px}
+#page button{background:#16232e;color:#fff;box-shadow:none;border:0}
+#toast{border-radius:16px;background:#eef4f6ee;box-shadow:0 12px 30px #0008}
+@media (prefers-reduced-motion:reduce){#scene>svg,.twinkle,.mote,.shimmer{animation:none}}
+
+#menu,#cine{position:fixed;inset:0;display:none;z-index:4}#menu.show,#cine.show{display:block}
+#menu{overflow-y:auto;background:radial-gradient(130% 70% at 50% 0,#21415a,#0a121b 70%);padding:22px 14px 30px}
+#menu .box{max-width:480px;margin:0 auto}#menu h1{font-size:30px;margin-bottom:4px}
+.case{margin-top:14px;border-radius:22px;overflow:hidden;background:#ffffff0d;border:1px solid #ffffff1f;box-shadow:0 14px 30px #0008}
+.case .pic{height:130px}.case .pic svg{width:100%;height:100%;display:block}.case .body{padding:12px 14px 14px}.case h2{margin-bottom:2px}
+.case.soon{opacity:.6}.case.soon .pic{filter:grayscale(.8) brightness(.7)}
+.flame{animation:flame .9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}@keyframes flame{30%{transform:scale(1.15,.9)}60%{transform:scale(.9,1.12);opacity:.85}}
+.bells{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:260px;margin:0 auto 10px}.bells button{height:74px;font-size:30px}.bells button.ring{background:linear-gradient(#ffe6a8,#f2a541);box-shadow:0 0 24px #f2b441aa}
+.letters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.letters button{min-width:44px;padding:10px 0;width:44px}.letters button.morse{width:72px}
+.word{font:700 30px Literata,serif;letter-spacing:6px;text-align:center;min-height:44px}
+.clock{display:block;width:180px;height:180px;margin:0 auto}
+#sky{position:relative;height:250px;border-radius:18px;background:linear-gradient(#0a1424,#1d3550);margin-bottom:10px;overflow:hidden}#sky svg{position:absolute;inset:0;width:100%;height:100%}#sky button{position:absolute;width:46px;height:46px;min-width:0;padding:0;margin:-23px 0 0 -23px;background:none;border:0;box-shadow:none;display:grid;place-items:center}#sky button i{display:block;border-radius:50%;background:#fff8dc;box-shadow:0 0 12px 3px #ffe9a077}#sky button.sel i{background:#f2b441}
+.lantern{width:90px;height:90px;border-radius:50%;margin:8px auto;background:#14212d;border:4px solid #51626c}.lantern.on{background:#ffd978;box-shadow:0 0 40px #f2b441}
+table.tide{width:100%;border-collapse:collapse;margin-bottom:10px}table.tide td,table.tide th{padding:4px;border-bottom:1px solid #ffffff1c;text-align:center}
+#cine{background:#000}#cine .view{position:absolute;inset:0;animation:fadeout 4s ease-in 11s forwards}#cine .view svg{width:100%;height:100%;display:block}
+.sail{animation:sail 15s cubic-bezier(.3,.1,.6,1) forwards;transform-box:view-box;transform-origin:200px 232px}@keyframes sail{from{transform:translate(0,110px) scale(1.5)}to{transform:translate(0,0) scale(.16)}}
+#subs{position:absolute;left:20px;right:20px;top:26%;max-width:440px;margin:0 auto;text-align:center}#subs p{font-size:19px;opacity:0;animation:sub 1.6s forwards;text-shadow:0 2px 8px #000}
+@keyframes fadeout{to{opacity:0}}@keyframes sub{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#cineBtn{position:absolute;width:auto!important;display:block;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto}
+#cine.done .view{animation:none;opacity:0}#cine.done #subs p{animation:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.flame,.sail{animation:none}}
+
+.hot{cursor:pointer}.hot .ring{fill:none;stroke:none}.hot.hint .ring{stroke:#ffd27a;stroke-width:2;animation:ping 1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes ping{from{transform:scale(.6)}to{transform:scale(1.3);opacity:0}}
+#scene.searching>svg{animation:none}
+.found{display:flex;gap:8px;margin:8px 0}.found span{flex:1;text-align:center;border-radius:12px;border:1px dashed #ffffff33;padding:8px 4px;font-size:12px;color:var(--fog)}.found span.on{border-style:solid;border-color:var(--ok);background:#4fb38722;color:var(--text)}
+.ask{margin:12px 0 4px;font:800 15px Manrope,system-ui,sans-serif;color:var(--lamp)}
+.stars{color:var(--lamp);letter-spacing:3px;font-size:18px}
+.coll{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}.coll div{border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1c;padding:8px;font-size:12px;text-align:center}.coll div.lock{opacity:.45}.coll svg{display:block;width:100%;border-radius:10px;margin-bottom:5px}.coll.people{grid-template-columns:repeat(4,1fr)}.coll.people svg{border-radius:50%}
+@media (prefers-reduced-motion:reduce){.hot.hint .ring{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><button id="menuBtn" class="icon" aria-label="Меню историй"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="head"><div id="chName"></div><div id="dots"></div></div><button id="soundBtn" class="icon" aria-label="Звук"></button><button id="bookBtn" class="icon" aria-label="Блокнот"><svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6zM6 3a2 2 0 00-2 2v14a2 2 0 002 2M9 8h6M9 12h6"/></svg></button></header>
+  <div id="scene"></div>
+  <main id="main"></main>
+</div>
+<div id="menu"></div>
+<div id="cine"></div>
+<div id="book"><div id="page"></div></div>
+<div id="toast" role="status"></div>
+<script>
+(() => {
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+const tgAt = v => tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v);
+const $ = id => document.getElementById(id);
+const KEY = "lighthouse_save_v1";
+let S = {step:0, clues:[], hints:0, ends:[], ch:0, ts:0, found:{}, talk:{}, stars:[], pen:[], track:[], cards:[]};
+let P = null; // состояние текущей головоломки
+
+const haptic = t => { SND.fx(t || "tap"); if (t === "error") penalty(1); if (tgAt("6.1")) t ? tg.HapticFeedback.notificationOccurred(t) : tg.HapticFeedback.impactOccurred("light"); };
+let toastTimer;
+function toast(text){ const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600); }
+function save(){ S.ts = Date.now(); const d = JSON.stringify(S); try { localStorage.setItem(KEY,d); } catch(e){} if (tgAt("6.9")) tg.CloudStorage.setItem(KEY,d); }
+function load(done){
+  let local = null; try { local = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+  let finished = false;
+  const finish = cloud => { if (finished) return; finished = true; const best = [local,cloud].filter(x => x && Array.isArray(x.clues)).sort((a,b) => (b.ts || 0)-(a.ts || 0) || b.step-a.step)[0]; if (best) S = Object.assign(S,best); done(); };
+  if (tgAt("6.9")) { tg.CloudStorage.getItem(KEY,(e,v) => { let c = null; try { c = JSON.parse(v); } catch(x){} finish(c); }); setTimeout(() => finish(null), 1500); } else finish(null);
+}
+
+/* ---------- звук: всё синтезируется, файлов нет ---------- */
+const SND = (() => {
+  const KEYS = "lighthouse_sound";
+  let cfg = {music:true, fx:true}; try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEYS))); } catch(e){}
+  let ac, out, fxBus, ambBus, musBus, white, brown, cur = null, want = "town";
+  const R = (a,b) => a + Math.random()*(b-a);
+  const gain = (v,to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
+  const filt = (type,freq,q,to) => { const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; f.connect(to); return f; };
+  function noiseBuf(isBrown){
+    const b = ac.createBuffer(1, ac.sampleRate*3, ac.sampleRate), d = b.getChannelData(0); let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random()*2-1; last = (last + 0.02*w)/1.02; d[i] = isBrown ? last*3.5 : w; }
+    return b;
+  }
+  // короткий звук с затуханием
+  function blip(freq,dur,vol,to,type="sine",end,at=0,attack=0.008){
+    const t = ac.currentTime+at, o = ac.createOscillator(), g = gain(0,to);
+    o.type = type; o.frequency.setValueAtTime(freq,t); if (end) o.frequency.exponentialRampToValueAtTime(end,t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+attack); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); o.start(t); o.stop(t+dur+0.05);
+  }
+  function burst(buf,type,freq,q,dur,vol,to,attack=0.005){
+    const t = ac.currentTime, s = ac.createBufferSource(), g = gain(0,to), f = filt(type,freq,q,g);
+    s.buffer = buf; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+attack); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(f); s.start(t,R(0,1.5)); s.stop(t+dur+0.05);
+  }
+  function scene(name){
+    const bus = gain(0,ambBus), mus = gain(0,musBus), nodes = [], timers = [];
+    bus.gain.linearRampToValueAtTime(1, ac.currentTime+1.5); mus.gain.linearRampToValueAtTime(1, ac.currentTime+3);
+    const loop = (buf,type,freq,q,vol,rate,depth) => {
+      const s = ac.createBufferSource(), g = gain(vol,bus), f = filt(type,freq,q,g); s.buffer = buf; s.loop = true; s.connect(f); s.start(); nodes.push(s);
+      if (rate) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = rate; lg.gain.value = vol*depth; l.connect(lg); lg.connect(g.gain); l.start(); nodes.push(l); }
+    };
+    const every = (min,max,fn) => { const slot = timers.length; const go = () => { timers[slot] = setTimeout(() => { if (ac.state === "running") fn(); go(); }, R(min,max)*1000); }; go(); };
+    const hum = (freq,vol,to,type="sine") => { const o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(gain(vol,to)); o.start(); nodes.push(o); };
+    const A = {
+      sea: (v=1) => { loop(brown,"lowpass",420,0.4,0.22*v,0.11,0.7); loop(white,"bandpass",900,0.6,0.025*v,0.17,0.9); },
+      wind: (v=1) => { loop(white,"bandpass",380,3,0.07*v,0.07,0.9); loop(white,"bandpass",760,8,0.025*v,0.13,1); },
+      rain: (v=1) => { loop(white,"highpass",2200,0.5,0.045*v); every(0.03,0.12,() => burst(white,"bandpass",R(2500,6000),4,0.04,0.05*v,bus)); },
+      thunder: () => every(7,17,() => { burst(brown,"lowpass",170,0.7,R(2.5,4),0.9,bus,0.08); burst(white,"lowpass",900,0.5,0.5,0.12,bus); }),
+      drip: () => every(1.2,4.5,() => { const f = R(700,1300); blip(f,0.16,0.09,bus,"sine",f*1.7); blip(f,0.12,0.03,bus,"sine",f*1.7,0.22); }),
+      creak: () => every(6,14,() => { const f = R(70,120), box = filt("bandpass",R(500,900),6,bus); blip(f,R(0.5,1.1),0.16,box,"sawtooth",f*R(1.2,1.6),0,0.2); }),
+      clock: () => { let n = 0; every(1,1,() => burst(white,"bandpass",n++%2 ? 2100 : 2900,9,0.05,0.22,bus)); },
+      fire: () => { loop(brown,"lowpass",300,0.3,0.05); every(0.06,0.45,() => burst(white,"highpass",R(1500,4500),1,R(0.008,0.03),R(0.03,0.12),bus)); },
+      gull: () => every(8,19,() => { for (let i = 0; i < 3; i++) blip(R(1500,1800),0.28,0.035,bus,"triangle",900,i*0.33,0.06); }),
+      horn: () => every(16,30,() => { const box = filt("lowpass",320,1,bus); blip(92,3.2,0.16,box,"sawtooth",null,0,0.6); blip(138,3.2,0.07,box,"sawtooth",null,0,0.6); }),
+      cups: () => every(5,11,() => { blip(R(2200,2600),0.25,0.035,bus,"triangle"); blip(R(3100,3500),0.18,0.02,bus,"sine",null,0.07); }),
+      lamp: () => { hum(100,0.02,bus); hum(200,0.008,bus,"triangle"); },
+      // дождь по железной крыше: мягкий шорох и частые звонкие капли
+      roof: () => { loop(brown,"lowpass",700,0.3,0.09); loop(white,"bandpass",3200,0.7,0.012);
+        every(0.02,0.07,() => burst(white,"bandpass",R(900,2600),14,R(0.05,0.12),R(0.12,0.3),bus,0.002));
+        every(0.25,0.9,() => { const f = R(480,950); blip(f,0.14,0.035,bus,"sine",f*0.82); }); },
+      candle: () => { loop(brown,"lowpass",220,0.4,0.045,5.3,0.6); every(0.15,1.3,() => burst(white,"bandpass",R(1700,3800),2,R(0.006,0.022),R(0.05,0.16),bus,0.001)); },
+      deep: () => { loop(brown,"lowpass",160,0.8,0.35,0.08,0.5); every(0.7,3,() => { const f = R(250,500); blip(f,0.09,0.07,bus,"sine",f*2.2); }); }
+    };
+    // музыка: низкий гул и редкие колокольчики с эхом
+    const M = {mystery:[55,[0,3,7,8,12,15],3,6], tense:[49,[0,1,6,7,12,13],2,4.5], warm:[65.4,[0,3,7,10,12,14],3,5], hope:[65.4,[0,4,7,11,12,16],2,3.5]};
+    const music = mood => {
+      const [root,scale,min,max] = M[mood];
+      const soft = filt("lowpass",500,0.5,mus);
+      [[root,0.07],[root*1.004,0.05],[root*1.5,0.025],[root*3.996,0.018]].forEach(([f,v]) => hum(f,v,soft,"triangle"));
+      const echo = ac.createDelay(2), back = ac.createGain(); echo.delayTime.value = 0.62; back.gain.value = 0.45; echo.connect(back); back.connect(echo); echo.connect(mus);
+      const note = (at=0) => { const f = root*4*Math.pow(2,scale[Math.floor(Math.random()*scale.length)]/12), g = gain(1,mus); g.connect(echo); blip(f,2.6,0.055,g,"sine",null,at,0.02); blip(f*2.76,0.9,0.012,g,"sine",null,at); };
+      every(min,max,() => { note(); if (Math.random() < 0.4) note(0.45); });
+      if (mood === "tense") { every(1.15,1.15,() => { blip(58,0.22,0.3,mus,"sine",40); blip(52,0.2,0.2,mus,"sine",38,0.26); }); every(9,18,() => blip(root*8.5,4,0.02,mus,"sawtooth",root*7.9,0,2)); }
+    };
+    const P_ = {
+      town:() => { A.sea(.8); A.wind(.7); A.horn(); music("mystery"); },
+      lit:() => { A.sea(.8); A.wind(.5); A.gull(); music("warm"); },
+      door:() => { A.wind(); A.sea(.35); A.creak(); A.candle(); music("mystery"); },
+      room:() => { A.clock(); A.candle(); A.creak(); A.wind(.3); music("mystery"); },
+      lamp:() => { A.wind(); A.lamp(); A.sea(.4); music("tense"); },
+      cafe:() => { A.fire(); A.cups(); A.wind(.2); music("warm"); },
+      port:() => { A.sea(); A.creak(); A.gull(); music("mystery"); },
+      boat:() => { A.sea(1.1); A.creak(); A.wind(.4); music("mystery"); },
+      archive:() => { A.rain(.5); A.clock(); A.creak(); A.candle(); music("warm"); },
+      shed:() => { A.drip(); A.creak(); A.sea(.4); A.candle(); music("mystery"); },
+      store:() => { A.drip(); A.creak(); A.lamp(); music("tense"); },
+      chart:() => { A.sea(.5); A.wind(.4); A.clock(); music("mystery"); },
+      manor:() => { A.roof(); A.thunder(); music("mystery"); },
+      study:() => { A.roof(); A.candle(); A.clock(); music("mystery"); },
+      hut:() => { A.candle(); A.wind(.3); A.sea(.3); music("warm"); },
+      isle:() => { A.sea(); A.wind(.5); music("mystery"); },
+      sunset:() => { A.sea(.8); A.gull(); music("hope"); },
+      storm:() => { A.sea(1.7); A.wind(1.8); A.rain(1.3); A.thunder(); music("tense"); },
+      deep:() => { A.deep(); A.creak(); music("tense"); },
+      dawn:() => { A.sea(.7); A.gull(); music("hope"); }
+    };
+    (P_[name] || P_.town)();
+    return {name, stop(){ const t = ac.currentTime; [bus,mus].forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+1); }); timers.forEach(clearTimeout); setTimeout(() => { nodes.forEach(n => n.stop()); bus.disconnect(); mus.disconnect(); },1300); }};
+  }
+  function apply(){
+    if (!ac) return;
+    ambBus.gain.value = cfg.fx ? 0.9 : 0; fxBus.gain.value = cfg.fx ? 1 : 0; musBus.gain.value = cfg.music ? 1 : 0;
+  }
+  function go(){
+    if (!ac || (!cfg.music && !cfg.fx)) return;
+    if (cur && cur.name === want) return;
+    if (cur) cur.stop(); cur = scene(want);
+  }
+  return {
+    cfg,
+    // браузер разрешает звук только после первого касания
+    unlock(){
+      try {
+        if (!ac) {
+          const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+          ac = new C(); const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination); out = gain(0.9,comp);
+          fxBus = gain(1,out); ambBus = gain(1,out); musBus = gain(1,out); white = noiseBuf(false); brown = noiseBuf(true); apply(); go();
+        }
+        if (ac.state === "suspended" && !document.hidden) ac.resume();
+      } catch(e){}
+    },
+    scene(name){ want = name; go(); },
+    set(key,val){ cfg[key] = val; try { localStorage.setItem(KEYS, JSON.stringify(cfg)); } catch(e){} this.unlock(); apply(); go(); },
+    pause(hidden){ if (ac) hidden ? ac.suspend() : ac.resume(); },
+    fx(kind){
+      if (!ac || !cfg.fx) return;
+      if (kind === "success") [523,659,784,1047].forEach((f,i) => blip(f,0.5,0.12,fxBus,"triangle",null,i*0.09));
+      else if (kind === "error") { blip(150,0.22,0.18,fxBus,"square",110); blip(105,0.3,0.14,fxBus,"square",80,0.1); }
+      else if (kind === "warning") [220,233,155].forEach((f,i) => blip(f,1.2,0.12,fxBus,"sawtooth",null,i*0.25,0.05));
+      else if (kind === "page") burst(white,"bandpass",1800,0.8,0.28,0.16,fxBus,0.08);
+      else if (kind === "clue") { blip(880,0.6,0.1,fxBus); blip(1318,0.8,0.08,fxBus,"sine",null,0.14); }
+      else { burst(white,"bandpass",2400,3,0.035,0.18,fxBus); blip(420,0.07,0.07,fxBus,"sine",260); }
+    },
+    tone(f,dur=0.5){ if (ac && cfg.fx) { blip(f,dur,0.18,fxBus,"triangle"); blip(f*2.76,dur*0.4,0.03,fxBus); } },
+    probe(){ const a = ac.createAnalyser(); a.fftSize = 2048; out.connect(a); return a; },
+    state(){ return [ac && ac.state, cur && cur.name]; }
+  };
+})();
+const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9.5l5 5M22 9.5l-5 5"/></svg>';
+function soundIcon(){ const on = SND.cfg.music || SND.cfg.fx, b = $("soundBtn"); b.innerHTML = on ? ICON_ON : ICON_OFF; b.classList.toggle("off", !on); }
+["pointerdown","touchend","click"].forEach(t => document.addEventListener(t, () => SND.unlock(), true));
+document.addEventListener("visibilitychange", () => SND.pause(document.hidden));
+soundIcon();
+
+/* ---------- картинки ---------- */
+const svg = body => `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}<radialGradient id="vig" cx=".5" cy=".45" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient><rect width="400" height="200" fill="url(#vig)" pointer-events="none"/></svg>`;
+const motes = Array.from({length:14},(_,i) => `<circle class="mote" cx="${(i*83)%390+5}" cy="${(i*47)%150+30}" r="${1+i%3*.5}" fill="#ffe7b0" opacity=".45" style="animation-delay:-${i*.7}s" pointer-events="none"/>`).join("");
+const grad = (id,a,b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const sky = (a="#0b1626",b="#2c4a62",moon=true) => `<defs>${grad("sky",a,b)}</defs><rect width="400" height="200" fill="url(#sky)"/>` + (moon ? `<circle cx="66" cy="42" r="30" fill="#dfe8ea" opacity=".08"/><circle cx="66" cy="42" r="17" fill="#e8efee"/><circle cx="60" cy="38" r="4" fill="#c9d6d8"/><circle cx="71" cy="49" r="2.5" fill="#c9d6d8"/>` : "") + [[30,80],[130,25],[180,60],[220,20],[370,30],[150,95],[250,70],[110,70],[345,82],[200,35]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#e3f0f6" opacity=".9" class="twinkle" style="animation-delay:-${(x%7)*.5}s"/>`).join("");
+const waveD = (y,h) => `M0 ${y}` + Array.from({length:6},(_,i) => `Q${i*100+25} ${y-h} ${i*100+50} ${y}T${i*100+100} ${y}`).join("") + "V210H0Z";
+const sea = (h=7) => `<path class="wave" d="${waveD(146,h)}" fill="#20506a"/><path d="M52 152h28M58 162h18M50 174h30" stroke="#dfe8ea" stroke-width="2" opacity=".25"/><path class="wave2" d="${waveD(166,h)}" fill="#173a50"/><path class="wave" d="${waveD(186,h)}" fill="#102a3b"/>`;
+const hills = `<path d="M0 150V122Q50 96 110 124T230 128Q290 108 400 132V150Z" fill="#16283a"/>`;
+const tower = lit => `<path d="M236 174L262 140L276 132H336L352 146L380 174Z" fill="#0b141d"/><path d="M284 136L292 58H310L318 136Z" fill="#dde5e6"/><path d="M302 58H310L318 136H304Z" fill="#a9b8bd"/><path d="M289 92H313L315 112H287Z" fill="#c4463d"/><rect x="297" y="120" width="8" height="12" rx="4" fill="#23394a"/><rect x="283" y="56" width="36" height="4" fill="#0b141d"/><rect x="290" y="38" width="22" height="19" fill="${lit ? "#f8c65a" : "#2b3b47"}"/><path d="M297 38V57M305 38V57" stroke="#0b141d" stroke-width="1.5"/><path d="M285 38L301 23L317 38Z" fill="#c4463d"/>` + (lit ? `<g class="shimmer" stroke="#f8c65a" stroke-width="2" opacity=".55"><path d="M286 178h30M292 186h18M280 194h40"/></g><circle cx="301" cy="47" r="24" fill="#f8c65a" opacity=".2"/><path class="beam" d="M296 46L-20 2V98Z" fill="#f8c65a" opacity=".2"/>` : "");
+const houses = `<g fill="#0b141d"><path d="M10 162V128L32 111L54 128V162Z"/><path d="M60 162V136L84 117L108 136V162Z"/><path d="M114 162V142L134 125L154 142V162Z"/></g><g fill="#f8c65a"><rect x="25" y="134" width="9" height="10"/><rect x="87" y="139" width="9" height="10"/><rect x="130" y="146" width="8" height="8"/></g>`;
+const fog = `<g class="fog" fill="#9fb8c6" opacity=".09"><ellipse cx="60" cy="140" rx="150" ry="11"/><ellipse cx="290" cy="156" rx="170" ry="9"/></g>`;
+const rain = `<g class="rain" stroke="#a9c4d4" stroke-width="1" opacity=".35">` + Array.from({length:80},(_,i) => `<path d="M${(i*47)%440} ${(i*29)%240-40}l-4 13"/>`).join("") + `</g>`;
+const flash = `<rect class="flash" width="400" height="200" fill="#dbe9ff"/>`;
+const wall = (a,b) => `<defs>${grad("wall",a,b)}</defs><rect width="400" height="200" fill="url(#wall)"/>`;
+const glow = (x,y) => `<circle cx="${x}" cy="${y}" r="48" fill="#f8c65a" opacity=".09"/><circle cx="${x}" cy="${y}" r="24" fill="#f8c65a" opacity=".14"/><ellipse class="flame" cx="${x}" cy="${y}" rx="5" ry="9" fill="#ffd978"/>`;
+const crate = (x,y,w=46) => `<rect x="${x}" y="${y}" width="${w}" height="${w*.8}" fill="#8a6540" stroke="#4d3620" stroke-width="3"/><path d="M${x} ${y}l${w} ${w*.8}M${x+w} ${y}l-${w} ${w*.8}" stroke="#4d3620" stroke-width="2"/>`;
+const SCENES = {
+  town: () => svg(sky() + hills + sea() + tower(false) + houses + fog),
+  lit: () => svg(sky() + hills + sea() + tower(true) + houses + fog),
+  storm: () => svg(sky("#070d16","#24333f",false) + sea(17) + tower(true) + rain + flash),
+  dawn: () => svg(`<defs>${grad("sky","#35527a","#f0a46a")}</defs><rect width="400" height="200" fill="url(#sky)"/><circle cx="120" cy="146" r="34" fill="#ffd98a"/>` + sea(5) + tower(true) + houses),
+  door: () => svg(wall("#93a3a9","#5d6d74") + Array.from({length:40},(_,i) => `<rect x="${(i%8)*56-(Math.floor(i/8)%2)*28}" y="${Math.floor(i/8)*40}" width="52" height="36" rx="5" fill="#000" opacity="${.06+(i*7%5)*.025}"/>`).join("") + `<path d="M142 200V68Q200 14 258 68V200Z" fill="#37475a"/><path d="M150 200V70Q200 25 250 70V200Z" fill="#54392a"/><path d="M175 200V52M200 200V48M225 200V52" stroke="#35231a" stroke-width="3"/><path d="M150 90H250M150 166H250" stroke="#2a2f36" stroke-width="6"/><rect x="228" y="118" width="17" height="24" rx="3" fill="#d4ac52"/>` + glow(112,86) + `<g id="plaque" style="cursor:pointer" transform="translate(-22 0)"><rect x="290" y="78" width="74" height="42" rx="4" fill="#6c7f5c" stroke="#f2b441" stroke-width="2"/><path d="M300 90H354M304 100H350M310 110H344" stroke="#c3d0b4" stroke-width="3"/></g>`),
+  room: () => svg(wall("#4a3f39","#2b2421") + `<rect y="152" width="400" height="48" fill="#1f1a18"/><circle cx="90" cy="70" r="38" fill="#1d3a52" stroke="#9a826a" stroke-width="7"/><path d="M90 34V106M54 70H126" stroke="#9a826a" stroke-width="4"/><path d="M70 130L20 200H190L112 130Z" fill="#dfe8ea" opacity=".05"/><rect x="180" y="122" width="170" height="12" fill="#8a6540"/><path d="M192 134V180M336 134V180" stroke="#6d4f32" stroke-width="9"/><path d="M215 120l26 -4 6 8 -28 4Z M262 118l24 3 -5 9 -23 -5Z M294 114l20 6 -12 6Z" fill="#eef1ee"/>` + glow(332,104) + `<rect x="325" y="108" width="14" height="14" fill="#9a826a"/><rect x="230" y="40" width="120" height="6" fill="#8a6540"/><g fill="#7b4b45"><rect x="240" y="16" width="9" height="24"/><rect x="251" y="20" width="11" height="20" fill="#47635c"/><rect x="264" y="14" width="8" height="26" fill="#5a5f7d"/></g>` + motes),
+  lamp: () => svg(sky("#0b1626","#2c4a62") + `<path d="M0 0H400V200H0Z M30 20V150H370V20Z" fill="#22303b" fill-rule="evenodd"/><path d="M115 20V150M200 20V150M285 20V150" stroke="#22303b" stroke-width="7"/><ellipse cx="200" cy="92" rx="48" ry="56" fill="#7ea3b0" opacity=".75"/><path d="M160 70H240M154 92H246M160 114H240" stroke="#d5e6eb" stroke-width="3"/><path d="M182 52Q168 90 182 130" stroke="#fff" stroke-width="4" opacity=".35" fill="none"/><rect x="170" y="148" width="60" height="30" fill="#9a826a"/><rect x="300" y="110" width="56" height="70" rx="4" fill="#51626c"/><circle cx="314" cy="126" r="5" fill="#d9564b"/>`),
+  cafe: () => svg(wall("#6d463b","#46302b") + `<rect x="24" y="24" width="120" height="92" fill="#1d3a52" stroke="#c9a27a" stroke-width="7"/><path d="M84 24V116M24 68H144" stroke="#c9a27a" stroke-width="4"/>` + glow(330,46) + `<path d="M330 0V34" stroke="#2a1c18" stroke-width="3"/><path d="M180 40H250M180 70H250" stroke="#c9a27a" stroke-width="5"/><g fill="#d99a4e"><ellipse cx="196" cy="33" rx="13" ry="7"/><ellipse cx="228" cy="33" rx="13" ry="7"/><ellipse cx="208" cy="63" rx="17" ry="7"/></g><rect y="142" width="400" height="58" fill="#9a6a44"/><rect y="142" width="400" height="7" fill="#b98556"/><g fill="#e2a656"><ellipse cx="80" cy="138" rx="28" ry="13"/><ellipse cx="136" cy="139" rx="23" ry="11"/></g><path d="M64 134l8 8M80 130l8 10M126 134l8 8" stroke="#a86f30" stroke-width="3"/><rect x="300" y="118" width="24" height="24" rx="4" fill="#e6ecee"/><path d="M308 112q-6-10 3-16M318 112q-6-10 3-16" stroke="#e6ecee" stroke-width="2" fill="none" opacity=".5"/>` + motes),
+  port: () => svg(sky() + hills + sea() + `<rect y="142" width="200" height="20" fill="#3a2f28"/><path d="M20 160V194M90 160V194M165 160V194" stroke="#3a2f28" stroke-width="8"/><rect x="24" y="86" width="92" height="56" fill="#56636b"/><path d="M18 88L70 60L122 88Z" fill="#323e46"/><rect x="40" y="100" width="20" height="18" fill="#f8c65a"/><rect x="80" y="104" width="20" height="38" fill="#2b353c"/>` + crate(126,108,40) + glow(188,96) + `<path d="M188 104V142" stroke="#2b353c" stroke-width="4"/><path d="M230 160Q290 192 356 156L344 150H244Z" fill="#0b141d"/><path d="M290 150V96L330 140Z" fill="#1c2c3a"/>` + fog),
+  boat: () => svg(sky() + hills + sea() + `<path d="M110 148Q200 188 300 140L278 134H130Z" fill="#8a4f37"/><path d="M122 150Q200 176 286 146" stroke="#e8e0d0" stroke-width="3" fill="none"/><path d="M230 136V66" stroke="#c9d6da" stroke-width="3"/><path d="M233 70L282 126H233Z" fill="#d5dee0" opacity=".85"/>` + glow(150,120) + fog),
+  archive: () => svg(wall("#2f4a4c","#1b2d30") + [20,70,120].map((y,r) => `<rect x="16" y="${y+34}" width="250" height="6" fill="#7a5a3c"/>` + Array.from({length:20},(_,i) => `<rect x="${22+i*12}" y="${y+4+(i*r+i)%9}" width="9" height="${30-(i*r+i)%9}" fill="${["#8c4a42","#c9a24a","#47635c","#5a5f7d","#b8b2a0"][(i*3+r)%5]}"/>`).join("")).join("") + glow(330,92) + `<path d="M330 100V150M308 152H352" stroke="#c9a24a" stroke-width="5"/><rect y="170" width="400" height="30" fill="#4a3527"/><path d="M284 164l40-6 6 14-40 4Z" fill="#e6ecee"/>` + rain + motes),
+  shed: () => svg(wall("#35505a","#22333b") + `<path d="M0 0H400V200H0Z M40 40H150V120H40Z" fill="#000" opacity=".12" fill-rule="evenodd"/><rect x="40" y="40" width="110" height="80" fill="#1d3a52" stroke="#6d4f32" stroke-width="6"/><circle cx="260" cy="82" r="42" fill="#c79a45"/><circle cx="260" cy="82" r="24" fill="#1d3a52" stroke="#8a6a28" stroke-width="6"/><path d="M248 70q8-8 18-6" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/><rect x="232" y="122" width="56" height="22" fill="#c79a45"/><path d="M316 40q34 30 0 62t4 62" stroke="#b8a27c" stroke-width="6" fill="none"/><rect y="164" width="400" height="36" fill="#4a3527"/>` + glow(182,130) + motes),
+  store: () => svg(wall("#3d4248","#24282d") + `<path d="M0 40L200 4L400 40" stroke="#1b1f23" stroke-width="10" fill="none"/>` + glow(200,62) + `<path d="M200 6V52" stroke="#111" stroke-width="3"/>` + crate(24,116,70) + crate(96,132,50) + crate(46,66,56) + crate(268,120,66) + crate(336,136,46) + crate(296,74,52) + `<rect y="172" width="400" height="28" fill="#191c20"/>` + motes),
+  chart: () => svg(`<rect width="400" height="200" fill="#c4d6d2"/><path d="M0 0H120Q90 50 130 80T90 200H0Z" fill="#c9b98c"/><g stroke="#5d7f86" stroke-width="1" opacity=".5">` + [50,100,150,200,250,300,350].map(x => `<path d="M${x} 0V200"/>`).join("") + [40,80,120,160].map(y => `<path d="M0 ${y}H400"/>`).join("") + `</g><path d="M110 120Q190 50 280 96" stroke="#c4463d" stroke-width="3" stroke-dasharray="7 6" fill="none"/><path d="M272 86l18 20M290 86l-18 20" stroke="#c4463d" stroke-width="5"/><g transform="translate(340 150)"><circle r="32" fill="none" stroke="#2c4a62" stroke-width="2"/><path d="M0-36L6 0L0 36L-6 0Z" fill="#2c4a62"/><path d="M-36 0L0-6L36 0L0 6Z" fill="#5d7f86"/></g>`),
+  manor: () => svg(sky("#101528","#3a3f5c",false) + `<path d="M0 176Q200 150 400 176V200H0Z" fill="#111a24"/><rect x="104" y="72" width="192" height="104" fill="#3a3440"/><path d="M104 122H296" stroke="#544b5a" stroke-width="5"/><rect x="254" y="24" width="16" height="30" fill="#2a2430"/><path d="M86 76L130 36H270L314 76Z" fill="#6b7784"/>` + Array.from({length:13},(_,i) => `<path d="M${134+i*11} 37L${92+i*18} 75" stroke="#4d5763" stroke-width="2"/>`).join("") + `<path d="M86 76H314" stroke="#9aa8b4" stroke-width="3"/>` + [[122,86,1],[172,86,.25],[212,86,1],[262,86,.25],[122,134,.25],[262,134,1]].map(([x,y,o]) => `<rect x="${x}" y="${y}" width="18" height="26" fill="#f8c65a" opacity="${o}"/><path d="M${x+9} ${y}v26M${x} ${y+13}h18" stroke="#2a2430" stroke-width="2"/>`).join("") + `<path d="M186 176V140Q200 128 214 140V176Z" fill="#1a141c"/><circle cx="208" cy="158" r="2" fill="#d4ac52"/><g class="twinkle" fill="none" stroke="#cfe4f0" stroke-width="1">` + [100,134,160,196,232,268,300].map(x => `<path d="M${x-4} ${x<130||x>270 ? 66 : 33}l4 -5l4 5"/>`).join("") + `</g>` + rain + flash),
+  study: () => svg(wall("#3d3440","#241e28") + `<rect x="40" y="26" width="110" height="94" fill="#18283c" stroke="#8a6f52" stroke-width="7"/><path d="M95 26V120M40 73H150" stroke="#8a6f52" stroke-width="4"/><g class="rain" stroke="#a9c4d4" opacity=".5">` + Array.from({length:14},(_,i) => `<path d="M${50+(i*37)%95} ${40+(i*23)%55}l-3 10"/>`).join("") + `</g><circle cx="300" cy="66" r="34" fill="#e8dfc8" stroke="#8a6f52" stroke-width="7"/><path d="M300 66V44M300 66L282 60" stroke="#2a2430" stroke-width="4" stroke-linecap="round"/><rect y="156" width="400" height="44" fill="#1a151c"/><rect x="170" y="130" width="190" height="12" fill="#6d4f32"/><path d="M186 142V176M344 142V176" stroke="#513a24" stroke-width="10"/><rect x="232" y="116" width="52" height="14" rx="3" fill="#7b4b45"/>` + glow(196,108) + `<rect x="190" y="112" width="12" height="18" fill="#e6dfcc"/>` + glow(340,108) + `<rect x="334" y="112" width="12" height="18" fill="#e6dfcc"/>` + motes),
+  isle: () => svg(sky("#081222","#284867") + `<path d="M70 172Q130 116 210 128Q300 104 352 172Z" fill="#0d1a22"/><rect x="196" y="112" width="54" height="34" fill="#2c2a30"/><path d="M188 114L223 88L258 114Z" fill="#46505c"/><rect x="214" y="122" width="12" height="12" fill="#f8c65a"/><path d="M118 148V100M118 100l-20 10M118 100l20 8M118 100l-12 -14M118 100l14 -12" stroke="#0d1a22" stroke-width="6"/>` + sea(5) + fog),
+  hut: () => svg(wall("#4a3b2e","#261e17") + Array.from({length:7},(_,i) => `<path d="M0 ${i*27+8}H400" stroke="#000" opacity=".2" stroke-width="3"/>`).join("") + `<circle cx="80" cy="64" r="30" fill="#14273c" stroke="#7a5a3c" stroke-width="7"/><rect x="140" y="124" width="170" height="11" fill="#8a6540"/><path d="M154 135V182M296 135V182" stroke="#6d4f32" stroke-width="9"/><path d="M182 122l40 -5 6 9 -40 5Z" fill="#e8e2d0"/>` + glow(258,100) + `<rect x="251" y="105" width="14" height="19" fill="#e6dfcc"/><path d="M340 50v40l-14 18h28l-14 -18" stroke="#9a826a" stroke-width="4" fill="none"/>` + motes),
+  deep: () => svg(`<defs>${grad("sky","#1d6374","#071a26")}</defs><rect width="400" height="200" fill="url(#sky)"/><path d="M80 0L130 200H190L110 0ZM240 0L270 200H300L262 0Z" fill="#bfe8ee" opacity=".08"/><path d="M0 176Q120 156 220 178T400 170V200H0Z" fill="#2b3f3a"/><path d="M90 170Q110 120 150 132L300 128Q330 150 296 172Z" fill="#3b2c26"/><path d="M150 132L142 40M230 130L252 62M142 60l40 18M252 80l-34 8" stroke="#3b2c26" stroke-width="7" fill="none"/><g fill="#0b1c22"><circle cx="180" cy="152" r="7"/><circle cx="210" cy="152" r="7"/><circle cx="240" cy="152" r="7"/></g><g class="fog" fill="none" stroke="#cdeff3" opacity=".6">` + [[60,120,4],[66,96,6],[330,70,3],[322,100,5]].map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("") + `</g>`)
+};
+// портреты: кожа, волосы, одежда, фон, особенности
+const FACES = {
+  vera:{n:"Вера",bg:"#6d463b",skin:"#eabd98",hair:"#8a4326",coat:"#dfe6df",long:1},
+  kostya:{n:"Костя",bg:"#20506a",skin:"#e2ae86",hair:"#4a3226",coat:"#d9a530",cap:"#c4463d"},
+  lunyov:{n:"Аркадий Лунёв",bg:"#3b4552",skin:"#dcae8e",hair:"#2b2b30",coat:"#1f3050",cap:"#1f3050",stache:1},
+  matvey:{n:"Матвей Ильич",bg:"#2c4a62",skin:"#dba985",hair:"#dfe4e6",coat:"#41566a",beard:1,cap:"#26333f"},
+  nina:{n:"Нина Сергеевна",bg:"#2f4a4c",skin:"#e8c0a2",hair:"#b9bcc4",coat:"#6b4a6e",glasses:1,long:1},
+  zahar:{n:"Захар",bg:"#35505a",skin:"#c98f6b",hair:"#8b8178",coat:"#2f6b63",beard:1},
+  captain:{n:"Капитан",bg:"#274559",skin:"#d9a67f",hair:"#5a4636",coat:"#1c2a3e",beard:1,cap:"#e8e4d8"},
+  orlov:{n:"Глеб Орлов",bg:"#4a3a55",skin:"#efcfb4",hair:"#c9a86a",coat:"#5b2730",glasses:1,stache:1}
+};
+const face = id => { const f = FACES[id]; return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="${f.bg}"/>${f.long ? `<path d="M13 46Q8 8 30 8T47 46Z" fill="${f.hair}"/>` : ""}<path d="M6 60Q10 40 30 40T54 60Z" fill="${f.coat}"/><rect x="25" y="32" width="10" height="11" fill="${f.skin}"/><ellipse cx="30" cy="25" rx="12" ry="14" fill="${f.skin}"/><path d="M17 24Q16 8 30 9T43 24Q38 14 30 16T17 24Z" fill="${f.hair}"/>${f.beard ? `<path d="M19 28Q20 46 30 46T41 28Q36 36 30 34T19 28Z" fill="${f.hair}"/>` : ""}<circle cx="25" cy="25" r="1.6" fill="#1b2129"/><circle cx="35" cy="25" r="1.6" fill="#1b2129"/>${f.glasses ? `<g fill="none" stroke="#1b2129" stroke-width="1.2"><circle cx="25" cy="25" r="4.5"/><circle cx="35" cy="25" r="4.5"/><path d="M29.5 25h1"/></g>` : ""}${f.stache ? `<path d="M23 33Q30 29 37 33" stroke="${f.hair}" stroke-width="2.5" fill="none"/>` : `<path d="M26 33Q30 35 34 33" stroke="#8a5040" stroke-width="1.3" fill="none"/>`}${f.cap ? `<path d="M16 18Q18 4 30 4T44 18Z" fill="${f.cap}"/><rect x="15" y="16" width="30" height="4" rx="2" fill="#0b141d"/>` : ""}</svg>`; };
+
+/* ---------- сюжет ---------- */
+const CLUES = {
+  note:  ["Порванная записка","«Лодка без огней снова придёт в 23:40. Завтра всё запишу. М.»"],
+  time:  ["Время","Жители видели: маяк погас в 23:40. До этой минуты он горел исправно."],
+  button:["Пуговица с якорем","Лежала у щитка. Такие носят на форменной куртке портовой службы."],
+  fuse:  ["Щиток","Предохранитель не сгорел: его вынули. Свет погасили нарочно."],
+  diary: ["Дневник смотрителя","«По ночам в порту грузят ящики без бумаг. Начальник знает»."],
+  lie:   ["Ложь Лунёва","Сказал, что в полночь видел огонь маяка из окна. Но в полночь маяк уже не горел."],
+  signal:["Сигнал со склада","Окно портового склада мигает по три раза, как маяк Матвея Ильича."]
+};
+const say = (who,text) => { const id = Object.keys(FACES).find(k => FACES[k].n === who); return id ? `<div class="talk">${face(id)}<div><b>${who}</b><p>${text}</p></div></div>` : `<p class="say"><b>${who}</b>${text}</p>`; };
+const STEPS = [
+ {t:"story", pic:"town", html:`<h1>Дело в тихом городке</h1><p>Ночной автобус высадил вас в Сером Мысу. Здесь двести дворов, один причал и маяк, который впервые за сорок лет не горел.</p><p>Смотритель Матвей Ильич пропал. Местные говорят: «Уехал к сестре». Только сестры у него нет.</p><p class="note">🎧 Лучше играть со звуком.</p><p class="note">Глава 1. Вы следователь. Решайте головоломки, собирайте улики, а в конце назовите виновного.</p>`, btn:"Идти к маяку"},
+ {t:"code", pic:"door", title:"Дверь маяка", clues:[], hints:["Осмотрите стену рядом с дверью: на картинке есть табличка.","Год на табличке 1894. На записке сказано, как его читать: 4981."]},
+ {t:"story", pic:"room", html:`<h2>Комната смотрителя</h2><p>Чайник холодный, стул опрокинут. На столе клочки разорванного листа. Кто-то рвал записку в спешке и не успел унести.</p>`, btn:"Сложить клочки"},
+ {t:"tiles", pic:"room", title:"Порванная записка", clues:["note"], hints:["Нажмите на два кусочка, чтобы поменять их местами. Начните с углов.","Кнопка подсказки ставит один кусочек на место."]},
+ {t:"story", pic:"cafe", html:`<h2>Пекарня Веры</h2>${say("Вера","Ужин я отнесла в девять. Он был сам не свой, всё смотрел на воду.")}${say("Вера","А в 23:40 свет погас. Я как раз ставила тесто и глянула на часы.")}${say("Вера","Костя с ним ругался днём, это правда. Но парень просил в долг на мотор, и Матвей дал.")}`, clues:["time"], btn:"Подняться к фонарю"},
+ {t:"wires", pic:"lamp", title:"Щиток маяка", clues:["fuse","button"], hints:["Нажимайте на квадраты, чтобы поворачивать провода. Ток идёт слева сверху к лампе справа внизу.","Подсказка повернёт один квадрат правильно."]},
+ {t:"story", pic:"lit", html:`<h2>Свет вернулся</h2><p>Луч снова идёт над водой. Вместе с ним в щитке находится тетрадь, засунутая за крышку. Это дневник смотрителя, и записи в нём зашифрованы.</p><p class="say"><b>Надпись на обложке</b>«Сдвинь каждую букву назад на столько, сколько раз вспыхивает мой маяк».</p><p>На стене висит лоция: «Маяк Серого Мыса. Три вспышки, пауза».</p>`, btn:"Открыть дневник"},
+ {t:"cipher", pic:"room", title:"Шифр смотрителя", clues:["diary"], hints:["Число сдвига написано в лоции: сколько вспышек у маяка.","Поставьте сдвиг 3."]},
+ {t:"story", pic:"boat", html:`<h2>Причал, лодка Кости</h2>${say("Костя","Да, спорили. Мне нужен был мотор. Дядька поворчал и дал денег.")}${say("Костя","В ту ночь я чинился в сарае до утра. Свет погас, и я чуть на камни не налетел бы, если б вышел.")}${say("Костя","Куртки с якорями? У нас их только портовые таскают.")}`, btn:"Идти в порт"},
+ {t:"story", pic:"port", html:`<h2>Контора порта</h2>${say("Аркадий Лунёв","Старик давно чудил. Уехал, и ладно. Маяк всё равно пора закрывать.")}<p>Вы просите всех троих записать, где они были той ночью.</p>`, btn:"Прочитать показания"},
+ {t:"lie", pic:"port", title:"Кто говорит неправду?", clues:["lie"], hints:["Загляните в блокнот и сравните время.","Маяк погас в 23:40. Кто «видел» его свет позже?"]},
+ {t:"story", pic:"town", html:`<h2>Где смотритель?</h2><p>Лунёв солгал, но этого мало. Нужно найти старика. Уже стемнело, и вы идёте на берег. Матвей Ильич сорок лет жил по одному ритму. Если он жив и видит хоть лампочку, он подаст знак.</p>`, btn:"Смотреть на окна"},
+ {t:"signal", pic:"town", title:"Ночной сигнал", clues:["signal"], hints:["Считайте вспышки между долгими паузами.","Ищите окно, которое мигает три раза, как маяк."]},
+ {t:"final", pic:"port", title:"Ваш вывод"}
+];
+// главы 2 и 3 идут следом за первой
+const CH2 = STEPS.length;
+STEPS.push(
+ {t:"cover", pic:"archive", html:`<small>Глава 2</small><h1>Фамилия на конверте</h1><p>Конверт из груза пролежал в воде и на чердаках сорок лет. На нём ваша фамилия. Такая же была у вашего деда, капитана, о котором дома не говорили.</p>`, btn:"Открыть конверт"},
+ {t:"story", pic:"room", html:`<h2>Письмо</h2><p>Чернила расплылись, но строки читаются: «Свет на мысу был погашен. Я вёл шхуну вслепую. Если меня обвинят, найдите журнал».</p>${say("Матвей Ильич","«Святая Анна»… Я тогда только заступил на маяк. Сходи в архив, к Нине. Она ничего не выбрасывает.")}`, clues:["letter"], btn:"Пойти в архив"},
+ {t:"story", pic:"archive", html:`<h2>Городской архив</h2>${say("Нина Сергеевна","Есть вырезки про «Анну», только годы на них оборваны. Разложите по порядку, вы же следователь.")}`, btn:"Разобрать вырезки"},
+ {t:"order", pic:"archive", title:"Вырезки из газет", clues:["trial"], hints:["Подумайте, что должно случиться раньше: суд или крушение.","Начните со спуска на воду, закончите приговором."]},
+ {t:"story", pic:"shed", html:`<h2>Сарай водолаза</h2>${say("Захар","Нырял я к «Анне» этим летом. Лунёв платил. Поднимали ящики, что внутри, не спрашивал.")}${say("Захар","Снимки есть, только все вперемешку и в двух копиях. Подберите пары.")}`, btn:"Разложить снимки"},
+ {t:"pairs", pic:"shed", title:"Снимки водолаза", clues:["ring"], hints:["Открывайте по две карточки и запоминайте, где что лежало.","Подсказка откроет одну пару."]},
+ {t:"story", pic:"store", html:`<h2>Арестованный склад</h2><p>Участковый пускает вас на десять минут. Девять одинаковых ящиков. По описи в каждом старая посуда, но один заметно тяжелее. Есть чашечные весы, а времени хватит на два взвешивания.</p>`, btn:"К весам"},
+ {t:"scales", pic:"store", title:"Девять ящиков", clues:["bell"], hints:["Начните так: по три ящика на каждую чашу, три в стороне.","Из тяжёлой тройки положите по одному на чаши, третий оставьте."]},
+ {t:"story", pic:"chart", html:`<h2>Где лежит «Анна»</h2>${say("Захар","Путь я записал, но компас у меня сбит: что он зовёт севером, то на деле восток. И дальше так же по кругу.")}<p>Значит, восток по его записи означает юг, юг означает запад, а запад означает север.</p>`, btn:"Развернуть карту"},
+ {t:"map", pic:"chart", title:"Карта Захара", clues:["wreck"], hints:["Переведите каждую строчку: «север» читайте как восток, «восток» как юг.","На самом деле идти: 4 на восток, 1 на юг, 1 на запад, 3 на север."]},
+ {t:"story", pic:"manor", html:`<h2>Дом коллекционера</h2>${say("Глеб Орлов","Корабельные вещи? Люблю, не скрою. Но всё куплено честно. Вот шкатулка с бумагами, только код я, увы, забыл.")}<p>На дне шкатулки наклеена памятка для забывчивого хозяина.</p>`, btn:"Читать памятку"},
+ {t:"lock", pic:"manor", title:"Шкатулка Орлова", clues:["receipt"], hints:["Строка «ничего не верно» сразу убирает три цифры.","Цифры кода: 0, 4 и 2."]},
+ {t:"ask", pic:"manor", title:"Кто покупал груз?", q:"Назовите, кто платил за подъём вещей с «Анны».", opts:["Нина Сергеевна","Захар","Глеб Орлов"], right:2, wrong:"Улики указывают на другого. Загляните в блокнот.", done:"Расписка с инициалами «Г. О.», перстень с грифоном на снимке и такой же на руке Орлова. Он хватает плащ и уходит в шторм: к «Анне», пока вы не добрались до журнала."}
+);
+const CH3 = STEPS.length;
+STEPS.push(
+ {t:"cover", pic:"storm", html:`<small>Глава 3</small><h1>Ночь, когда погас свет</h1><p>Шторм. Орлов идёт к месту крушения. Если он уничтожит судовой журнал, ваш дед навсегда останется виновным.</p>`, btn:"Выйти в море"},
+ {t:"story", pic:"boat", html:`<h2>На лодке Кости</h2>${say("Костя","Мотор выдержит, спасибо дядьке. А у Захара в каюте нашлась старая фотография, порезанная на квадраты.")}`, btn:"Собрать фотографию"},
+ {t:"slide", pic:"boat", title:"Команда «Святой Анны»", clues:["crew"], hints:["Сдвигайте кусочки в пустую клетку. Сначала соберите верхний ряд.","Подсказка откатывает последний ход перемешивания."]},
+ {t:"story", pic:"deep", html:`<h2>На дне</h2>${say("Захар","Каюта капитана цела. Люк держит водяной противовес: в большое ведро нужно ровно четыре литра. Есть только вёдра на пять и на три.")}`, btn:"Отмерить воду"},
+ {t:"jugs", pic:"deep", title:"Водяной замок", clues:["hatch"], hints:["Наполните большое и перелейте в малое: в большом останется два литра.","Два литра перелейте в пустое малое, снова наполните большое и долейте малое."]},
+ {t:"story", pic:"deep", html:`<h2>Три сундука</h2><p>В каюте три одинаковых сундука, в одном страница из портового журнала. На крышке первого выцарапано: «Правдива только одна из трёх надписей».</p>`, btn:"Осмотреть сундуки"},
+ {t:"chests", pic:"deep", title:"Где страница?", clues:["page"], hints:["Проверьте по очереди: пусть страница в А. Сколько надписей тогда правдивы?","Страница в сундуке Б."]},
+ {t:"story", pic:"storm", html:`<h2>Флажный приказ</h2><p>На странице вместо слов нарисованы сигнальные флажки: так начальник порта Лунёв-старший передал приказ на маяк в ночь крушения. Рядом вклеена таблица из сигнальной книги порта.</p>`, btn:"Расшифровать"},
+ {t:"flags", pic:"storm", title:"Приказ на маяк", clues:["order"], hints:["Сравнивайте флажки по очереди с таблицей и нажимайте нужную букву.","Первое слово: ГАСИ."]},
+ {t:"story", pic:"lamp", html:`<h2>Маяк в шторм</h2>${say("Матвей Ильич","Это я выключил. Мне было двадцать семь, начальник сказал: учения. Я поверил. А потом сорок лет боялся сказать.")}<p>Орлов ещё в море, и без света он разобьётся. Щит повреждён грозой: нужно зажечь все девять ламп.</p>`, clues:["confess"], btn:"К щиту"},
+ {t:"lights", pic:"lamp", title:"Зажгите маяк", clues:[], hints:["Каждая кнопка переключает себя и соседей по сторонам.","Подсказка нажмёт одну нужную кнопку."]},
+ {t:"end", pic:"dawn", title:"Рассвет"}
+);
+Object.assign(CLUES, {
+  letter:["Письмо деда","«Свет на мысу был погашен. Я вёл шхуну вслепую. Если меня обвинят, найдите журнал»."],
+  trial:["Приговор","Капитана признали виновным: порт заявил, что маяк горел всю ночь."],
+  ring:["Перстень с грифоном","На снимке ящик принимает рука с перстнем. Такой перстень носит Орлов."],
+  bell:["Судовой колокол","В тяжёлом ящике колокол «Святой Анны». Груз подняли с затонувшей шхуны."],
+  wreck:["Место крушения","Следы якоря свежие: над «Анной» недавно стояло судно."],
+  receipt:["Расписка","«Получено за подъём: 6 ящиков. Оплатил Г. О.»"],
+  crew:["Фотография команды","Ваш дед у штурвала. Подпись: «Курс держим на огонь мыса»."],
+  hatch:["Каюта капитана","Люк открылся. Орлов сюда ещё не добрался."],
+  page:["Страница портового журнала","Вырванный лист за ночь крушения, исписанный флажками."],
+  order:["Приказ","«ГАСИ СВЕТ». Подпись начальника порта Лунёва, отца Аркадия."],
+  confess:["Признание смотрителя","Матвей Ильич погасил маяк по приказу, не зная, чем это кончится."]
+});
+const ICONS = {note:"📝",time:"🕰️",button:"⚓",fuse:"🔌",diary:"📕",lie:"❗",signal:"💡",letter:"✉️",trial:"⚖️",ring:"💍",bell:"🔔",wreck:"🗺️",receipt:"🧾",crew:"📷",hatch:"🚪",page:"📄",order:"🚩",confess:"🕯️"};
+const PEOPLE = [
+  ["matvey",0,"Смотритель маяка, 67 лет."],
+  ["vera",0,"Хозяйка пекарни. Носит смотрителю ужин."],
+  ["kostya",0,"Рыбак, племянник смотрителя."],
+  ["lunyov",0,"Начальник порта. Хотел закрыть старый маяк."],
+  ["nina",1,"Хранит городской архив."],
+  ["zahar",1,"Старый водолаз."],
+  ["orlov",1,"Коллекционер корабельных редкостей."]
+];
+
+// главы 4 и 5: развязка
+const CH4 = STEPS.length;
+STEPS.push(
+ {t:"cover", pic:"manor", html:`<small>Глава 4</small><h1>Судовой журнал</h1><p>Орлов задержан. Участковый отдаёт вам ключ от его дома. Дождь стучит по железной крыше, а на втором этаже кто-то оставил свечи.</p>`, btn:"Войти в дом"},
+ {t:"story", pic:"study", html:`<h2>Кабинет на втором этаже</h2>${say("Глеб Орлов","(записка на столе) «Отец берёг это в часах. Я так и не понял, какую минуту он считал главной».")}<p>Большие часы стоят. За циферблатом виден тайник.</p>`, btn:"Подойти к часам"},
+ {t:"clock", pic:"study", title:"Остановленные часы", clues:["watch"], hints:["Вспомните, что Вера говорила о времени, когда погас свет.","23:40 на таком циферблате это 11 часов 40 минут."]},
+ {t:"story", pic:"study", html:`<h2>Шкатулка с колокольцами</h2><p>В тайнике музыкальная шкатулка. Крышка откроется, только если повторить её мелодию.</p>`, btn:"Завести шкатулку"},
+ {t:"melody", pic:"study", title:"Мелодия шкатулки", clues:["journal"], hints:["Нажмите «Послушать» и запоминайте, какие колокольцы загораются.","Подсказка назовёт порядок."]},
+ {t:"story", pic:"study", html:`<h2>Журнал капитана</h2><p>Тот самый судовой журнал. Страницы склеились, чернила поплыли. Одно слово капитан обвёл дважды, но буквы на нём рассыпались.</p>${say("Капитан","«23:35. Вижу шлюпку без огней. Перегружают не рыбу. Это…»")}`, btn:"Разобрать слово"},
+ {t:"word", pic:"study", title:"Что увидел капитан", clues:["silver"], hints:["Это драгоценный металл.","Первые буквы: СЕРЕ…"]},
+ {t:"story", pic:"port", html:`<h2>Три шлюпки</h2><p>В портовой книге той ночью записаны три шлюпки: «Чайка», «Баклан» и «Нырок». Одна везла серебро, другая соль, третья рыбу.</p>`, btn:"Открыть портовую книгу"},
+ {t:"boats", pic:"port", title:"Чья шлюпка", clues:["boat"], hints:["Начните с рыбы: для неё остаётся только одна шлюпка.","Рыба на «Нырке», соль на «Баклане»."]},
+ {t:"story", pic:"lamp", html:`<h2>Последняя запись</h2>${say("Матвей Ильич","«Чайка» Орлова-старшего… Вот за что Лунёв получил свою долю. Свет им мешал.")}${say("Капитан","«Шхуну потерял, людей спас. Мне здесь не поверят. Ухожу на Тихий остров».")}`, clues:["island"], btn:"Искать остров"}
+);
+const CH5 = STEPS.length;
+STEPS.push(
+ {t:"cover", pic:"isle", html:`<small>Глава 5</small><h1>Остров капитана</h1><p>Тихий остров не отмечен на новых картах. Костя заправил лодку и ждёт у причала.</p>`, btn:"Отчалить"},
+ {t:"story", pic:"boat", html:`<h2>Курс по звёздам</h2>${say("Костя","Навигатор тут врёт. А в журнале дед ваш нарисовал звёзды: идти от самой яркой к самой тусклой.")}`, btn:"Смотреть на небо"},
+ {t:"stars", pic:"boat", title:"Звёздный курс", clues:["course"], hints:["Чем ярче звезда, тем крупнее точка.","Подсказка зажжёт следующую звезду."]},
+ {t:"story", pic:"isle", html:`<h2>Риф</h2><p>Остров уже виден, но вокруг камни. Пройти можно не в любой час. На обороте карты есть таблица.</p>`, btn:"Изучить таблицу"},
+ {t:"tide", pic:"isle", title:"Когда идти", clues:["reef"], hints:["Отметьте часы с водой не меньше двух метров, потом уберите туман и шквал.","Подходит 21:00."]},
+ {t:"story", pic:"isle", html:`<h2>Огонь в окне</h2><p>Дверь хижины заперта. Старый фонарь на крыльце всё ещё мигает по часовому механизму, а рядом прибита таблица морского сигнала.</p>`, btn:"Читать сигнал"},
+ {t:"morse", pic:"isle", title:"Сигнал фонаря", clues:["name"], hints:["Короткая вспышка это точка, длинная это тире.","Сигнал: ·−  −·  −·  ·−"]},
+ {t:"story", pic:"hut", html:`<h2>Письмо на столе</h2>${say("Капитан","«Тому из моих, кто сюда дойдёт. Я двадцать лет держал здесь огонь, чтобы никто больше не шёл вслепую. Домой не вернулся: боялся, что на вас ляжет моё клеймо».")}${say("Капитан","«Если ты это читаешь, значит, нашлась правда. Расскажи её целиком».")}`, clues:["last"], btn:"Свести всё воедино"},
+ {t:"solve", pic:"hut", title:"Всё дело целиком", clues:["solved"], hints:["Перечитайте в блокноте приказ, шлюпку и письмо.","Свет мешал тем, кто перегружал серебро."]},
+ {t:"story", pic:"dawn", html:`<h2>Дело раскрыто</h2><p>Имя капитана возвращено. Старую «Анну» вносят в книгу маяка, а на мысу каждую ночь горит свет.</p>${say("Вера","Приезжайте весной. Пирог за мной.")}${say("Матвей Ильич","Тут телеграмма. С Северного лимана: пропал паром со всеми огнями. Просят вас.")}`, btn:"Сесть в лодку"},
+ {t:"finale", pic:"sunset"}
+);
+const CHAPTERS = [[0,"Пропавший смотритель"],[CH2,"Фамилия на конверте"],[CH3,"Ночь, когда погас свет"],[CH4,"Судовой журнал"],[CH5,"Остров капитана"]];
+const chapter = i => i >= CH5 ? 4 : i >= CH4 ? 3 : i >= CH3 ? 2 : i >= CH2 ? 1 : 0;
+Object.assign(CLUES, {
+  watch:["Часы Орлова-старшего","Стрелки должны стоять на 23:40. Он помнил минуту, когда погас свет."],
+  journal:["Судовой журнал","Нашёлся в доме Орловых. Они прятали его сорок лет."],
+  silver:["Груз без огней","В 23:35 капитан видел, как перегружают серебро."],
+  boat:["Шлюпка «Чайка»","Серебро вёз Орлов-старший. Маяк мешал ему остаться незамеченным."],
+  island:["Тихий остров","Капитан выжил, спас людей и ушёл на остров."],
+  course:["Звёздный курс","Путь к острову записан в журнале по звёздам."],
+  reef:["Проход через риф","Пройти можно в 21:00."],
+  name:["Сигнал «АННА»","Фонарь на острове до сих пор передаёт имя шхуны."],
+  last:["Последнее письмо","Капитан двадцать лет держал на острове огонь для проходящих судов."],
+  solved:["Дело раскрыто","Орлов платил, Лунёв приказал, Матвей погасил свет, а капитана обвинили вместо них."]
+});
+Object.assign(ICONS, {watch:"🕰️",journal:"📘",silver:"🪙",boat:"🛶",island:"🏝️",course:"✨",reef:"🌊",name:"🏮",last:"💌",solved:"⭐"});
+PEOPLE.push(["captain",3,"Капитан «Святой Анны», ваш дед."]);
+
+/* ---------- головоломки ---------- */
+const rnd = n => Math.floor(Math.random()*n);
+function noteImage(){
+  const c = document.createElement("canvas"); c.width = 480; c.height = 360; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0,0,480,360); g.addColorStop(0,"#f4efdc"); g.addColorStop(1,"#c9bd9a"); x.fillStyle = g; x.fillRect(0,0,480,360);
+  x.strokeStyle = "#7f9bb0"; x.lineWidth = 2; for (let y = 78; y < 350; y += 52) { x.beginPath(); x.moveTo(20,y); x.lineTo(460,y); x.stroke(); }
+  x.strokeStyle = "#c4463d"; x.beginPath(); x.moveTo(56,0); x.lineTo(56,360); x.stroke();
+  x.fillStyle = "#1c2f4a"; x.font = "italic 38px Literata, Georgia, serif";
+  ["Лодка без огней","снова придёт","в 23:40.","Завтра всё","запишу.        М."].forEach((t,i) => x.fillText(t,70+i*6,70+i*62));
+  x.strokeStyle = "#1c2f4a66"; x.lineWidth = 5; x.beginPath(); x.arc(400,120,44,0,7); x.stroke(); // след от кружки
+  return c.toDataURL();
+}
+// провода: 1 вверх, 2 вправо, 4 вниз, 8 влево
+const PATH = [0,1,5,6,10,9,13,14,15]; // путь тока по клеткам 4×4
+function wireSolution(){
+  const dirTo = (a,b) => b === a-4 ? 1 : b === a+1 ? 2 : b === a+4 ? 4 : 8;
+  const sol = Array.from({length:16},() => [5,3,6,10,9,12][rnd(6)]);
+  PATH.forEach((cell,i) => sol[cell] = (i ? dirTo(cell,PATH[i-1]) : 8) | (i < PATH.length-1 ? dirTo(cell,PATH[i+1]) : 2));
+  return sol;
+}
+const rot = m => ((m << 1) | (m >> 3)) & 15;
+function powered(){
+  const seen = new Set(), queue = P.cur[0] & 8 ? [0] : [];
+  while (queue.length) {
+    const a = queue.pop(); if (seen.has(a)) continue; seen.add(a);
+    [[1,-4,4,a>3],[2,1,8,a%4<3],[4,4,1,a<12],[8,-1,2,a%4>0]].forEach(([d,off,back,ok]) => { if (ok && P.cur[a]&d && P.cur[a+off]&back) queue.push(a+off); });
+  }
+  return {seen, done: seen.has(15) && !!(P.cur[15] & 2)};
+}
+const ABC = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ";
+const shift = (text,n) => [...text].map(ch => { const i = ABC.indexOf(ch); return i < 0 ? ch : ABC[(i+n+64)%32]; }).join("");
+const PLAIN = "ПО НОЧАМ В ПОРТУ ГРУЗЯТ ЯЩИКИ БЕЗ БУМАГ. НАЧАЛЬНИК ЗНАЕТ.";
+
+const CLIPS = ["Шхуну «Святая Анна» впервые спустили на воду.","Новый капитан принял «Анну», уже бывалую шхуну.","В шторм «Анна» разбилась о камни у мыса.","Порт заявил: маяк той ночью горел исправно.","Суд поверил порту и признал капитана виновным."];
+const PICS = ["⚓","🔔","💍","🧭","🏺","🗝️"];
+const SIZE = 6, HOME = 25; // маяк на карте
+const DIRS = {"север":[0,-1],"восток":[1,0],"юг":[0,1],"запад":[-1,0]};
+const LOG = [["север",4],["восток",1],["юг",1],["запад",3]];
+const TARGET = LOG.reduce((c,[d,n]) => { const order = ["север","восток","юг","запад"], [x,y] = DIRS[order[(order.indexOf(d)+1)%4]]; return c + n*x + n*y*SIZE; }, HOME);
+const LOCK = [["682","одна цифра верна и стоит на месте"],["614","одна цифра верна, но не на месте"],["206","две цифры верны, обе не на месте"],["738","ничего не верно"],["870","одна цифра верна, но не на месте"]];
+const WORD = "ГАСИСВЕТ", KEYS = "АВГЕИКНСТУ";
+const FLAG = {"А":["#d9564b","#e8f0f2",0],"В":["#2f6fb0","#f2b441",1],"Г":["#f2b441","#16232e",2],"Е":["#e8f0f2","#2f6fb0",3],"И":["#4fb387","#e8f0f2",1],"К":["#16232e","#d9564b",0],"Н":["#d9564b","#f2b441",3],"С":["#2f6fb0","#e8f0f2",2],"Т":["#f2b441","#d9564b",0],"У":["#e8f0f2","#4fb387",2]};
+const flag = ch => { const [a,b,k] = FLAG[ch]; return `<svg viewBox="0 0 34 26" role="img" aria-label="флажок"><rect width="34" height="26" fill="${a}"/>${[`<rect x="17" width="17" height="26" fill="${b}"/>`,`<rect y="9" width="34" height="8" fill="${b}"/>`,`<circle cx="17" cy="13" r="7" fill="${b}"/>`,`<path d="M0 0L34 26M34 0L0 26" stroke="${b}" stroke-width="5"/>`][k]}</svg>`; };
+const CHESTS = [["А","Страница здесь."],["Б","Страница не здесь."],["В","Страница не в сундуке А."]];
+const NEAR = i => [i, i%3 ? i-1 : -1, i%3 < 2 ? i+1 : -1, i-3, i+3].filter(k => k >= 0 && k < 9);
+const shuffle = a => { for (let i = a.length-1; i > 0; i--) { const j = rnd(i+1); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+function photoImage(){
+  const c = document.createElement("canvas"); c.width = c.height = 360; const x = c.getContext("2d");
+  x.fillStyle = "#cbb894"; x.fillRect(0,0,360,360); x.fillStyle = "#a58f6c"; x.fillRect(0,230,360,130);
+  x.fillStyle = "#6b563d"; x.fillRect(236,20,10,230); x.beginPath(); x.moveTo(250,30); x.lineTo(345,180); x.lineTo(250,180); x.fill();
+  [[70,"#3d3024"],[180,"#51402e"],[292,"#463628"]].forEach(([px,col],i) => { x.fillStyle = col; x.fillRect(px-34,200-i%2*26,68,110); x.fillStyle = "#e3cfae"; x.beginPath(); x.arc(px,170-i%2*26,28,0,7); x.fill(); x.fillStyle = col; x.fillRect(px-30,136-i%2*26,60,18); x.fillRect(px-12,164-i%2*26,6,6); x.fillRect(px+7,164-i%2*26,6,6); });
+  x.strokeStyle = "#2c2118"; x.lineWidth = 9; x.beginPath(); x.arc(180,268,40,0,7); x.moveTo(132,268); x.lineTo(228,268); x.moveTo(180,220); x.lineTo(180,316); x.stroke();
+  x.fillStyle = "#2c2118"; x.font = "italic 28px Literata, Georgia, serif"; x.fillText("«Святая Анна»",18,44); x.fillText("1986",18,340);
+  return c.toDataURL();
+}
+function initSlide(){
+  const tiles = [0,1,2,3,4,5,6,7,8], path = []; let hole = 8, prev = -1;
+  for (let n = 0; n < 24 || tiles.every((v,i) => v === i); n++) {
+    const next = NEAR(hole).filter(k => k !== hole && k !== prev), k = next[rnd(next.length)];
+    [tiles[hole],tiles[k]] = [tiles[k],tiles[hole]]; path.push(hole); prev = hole; hole = k;
+  }
+  return {tiles, path, img:photoImage()};
+}
+function slideMove(k){
+  const hole = P.tiles.indexOf(8); if (k === hole || !NEAR(hole).includes(k)) return false;
+  [P.tiles[hole],P.tiles[k]] = [P.tiles[k],P.tiles[hole]];
+  if (P.path[P.path.length-1] === k) P.path.pop(); else P.path.push(hole);
+  return true;
+}
+const press = (lamps,i) => NEAR(i).forEach(k => lamps[k] = !lamps[k]);
+function initLights(){ const lamps = Array(9).fill(true), need = new Set(); shuffle([0,1,2,3,4,5,6,7,8]).slice(0,4).forEach(i => { press(lamps,i); need.add(i); }); return {lamps, need}; }
+function lightPress(i){ press(P.lamps,i); P.need.has(i) ? P.need.delete(i) : P.need.add(i); return P.lamps.every(Boolean); }
+
+const BELLS = [["★",523],["☾",659],["⚓",784],["♜",988]];
+const SECRET = "СЕРЕБРО";
+const CARGO = ["?","серебро","соль","рыба"], BOATS = ["Чайка","Баклан","Нырок"], BOAT_ANS = [1,2,3];
+const STARS = [[18,72,11],[30,30,9],[52,55,7.5],[68,20,6],[84,48,4.5],[72,80,3]]; // по убыванию яркости
+const TIDE = [[18,"2,6","туман"],[19,"2,2","туман"],[20,"1,4","ясно"],[21,"2,3","ясно"],[22,"1,8","ясно"],[23,"2,5","шквал"]];
+const MORSE = {"А":"·−","Е":"·","И":"··","М":"−−","Н":"−·","О":"−−−","С":"···","Т":"−"};
+const QUEST = [["Кто приказал погасить маяк?",["Матвей Ильич","Начальник порта Лунёв-старший","Капитан"],1],["Кто за это платил?",["Орлов-старший","Захар","Нина Сергеевна"],0],["Зачем нужна была темнота?",["Чтобы проверить маяк","Чтобы незаметно перегрузить серебро","Чтобы напугать капитана"],1],["Что стало с капитаном?",["Погиб в ту ночь","Уехал за границу","Жил на Тихом острове и держал там огонь"],2]];
+const later = (puzzle,ms,fn) => setTimeout(() => { if (P === puzzle) fn(); }, ms);
+function playMelody(){
+  const mine = P; mine.playing = true; mine.input = 0; render();
+  mine.seq.forEach((b,i) => { later(mine,i*620+200,() => { mine.ring = b; SND.tone(BELLS[b][1]); render(); }); later(mine,i*620+640,() => { mine.ring = null; render(); }); });
+  later(mine,mine.seq.length*620+300,() => { mine.playing = false; render(); });
+}
+// вспышки меняют только сам фонарь, чтобы экран не перерисовывался
+function playSignal(){
+  const mine = P; if (mine.playing) return; mine.playing = true; let t = 300;
+  const lamp = on => { const el = $("lantern"); if (el) el.classList.toggle("on", on); };
+  [..."АННА"].forEach(ch => { [...MORSE[ch]].forEach(m => { const dur = m === "·" ? 180 : 560; later(mine,t,() => { lamp(true); SND.tone(700,dur/1000+0.08); }); later(mine,t+dur,() => lamp(false)); t += dur+220; }); t += 700; });
+  later(mine,t,() => mine.playing = false);
+}
+
+function initPuzzle(type){
+  if (type === "clock") return {h:12, m:0};
+  if (type === "melody") return {seq:Array.from({length:4},() => rnd(4)), input:0, ring:null, playing:false};
+  if (type === "word") { let l; do { l = shuffle([...SECRET]); } while (l.join("") === SECRET); return {letters:l, used:[]}; }
+  if (type === "boats") return {sel:[0,0,0]};
+  if (type === "stars") return {n:0};
+  if (type === "morse") return {typed:"", playing:false};
+  if (type === "solve") return {a:[]};
+  if (type === "order") { let list; do { list = shuffle([0,1,2,3,4]); } while (list.every((v,i) => v === i)); return {list, picked:[]}; }
+  if (type === "pairs") return {cards:shuffle([...PICS,...PICS]), open:[], found:[]};
+  if (type === "scales") return {heavy:rnd(9), side:Array(9).fill(0), log:[], pick:false};
+  if (type === "map") return {};
+  if (type === "slide") return initSlide();
+  if (type === "jugs") return {a:0, b:0, n:0};
+  if (type === "flags") return {typed:""};
+  if (type === "lights") return initLights();
+  if (type === "lock") return {d:[0,0,0]};
+  if (type === "code") return {d:[0,0,0,0], seen:false};
+  if (type === "tiles") { const order = [0,1,2,3,4,5,6,7,8]; do { order.sort(() => Math.random()-0.5); } while (order.filter((v,i) => v === i).length > 1); return {order, sel:null, img:noteImage()}; }
+  if (type === "wires") { const sol = wireSolution(); P = {cur:sol.slice(), sol}; do { P.cur = sol.map(m => { for (let k = rnd(4); k > 0; k--) m = rot(m); return m; }); } while (powered().done); return P; }
+  if (type === "cipher") return {n:0};
+  if (type === "signal") return {};
+  return {};
+}
+const ENDINGS = [
+ ["Вся правда","Имя капитана очищено. Матвей Ильич не прячет глаз на площади, и городок долго молчит, а потом Вера приносит ему хлеб. Говорить правду вслух ему оказалось легче, чем хранить."],
+ ["Половина правды","Деда оправдали, виновным назван Лунёв-старший. О смотрителе никто не узнал. Каждый вечер он зажигает маяк и ни разу не смотрит вам в глаза."],
+ ["Его слово","Матвей Ильич держит бумаги всю ночь. Утром он сам идёт в редакцию и рассказывает всё. На новой табличке у маяка появляется имя вашего деда."]
+];
+const HOW = {
+  clock:["Кнопками переведите часовую и минутную стрелки.","Нужную минуту уже называли свидетели. Загляните в блокнот.","Нажмите «Остановить стрелки»."],
+  melody:["Нажмите «Послушать»: колокольцы прозвенят и загорятся по очереди.","Нажмите их в том же порядке. После ошибки начните сначала."],
+  word:["Из букв составьте одно слово.","Ошиблись: нажмите «Стереть»."],
+  boats:["Нажатие на шлюпку меняет её груз.","У каждой шлюпки свой груз. Сверьтесь с двумя записями.","Нажмите «Проверить»."],
+  stars:["Размер точки показывает яркость.","Нажимайте звёзды от самой крупной к самой маленькой."],
+  tide:["Найдите час, где воды хватает и нет ни тумана, ни шквала.","Нажмите этот час."],
+  morse:["Нажмите «Смотреть сигнал». Короткая вспышка это точка, длинная это тире.","После долгой паузы начинается следующая буква.","Наберите четыре буквы по таблице."],
+  solve:["Ответьте на все четыре вопроса.","Ответы есть в блокноте, нажмите «Закрыть дело»."],
+  code:["Найдите на картинке подсказку и нажмите на неё.","Стрелками ▲ ▼ наберите четыре цифры.","Нажмите «Открыть замок»."],
+  tiles:["Нажмите на один кусочек, потом на другой: они поменяются местами.","Соберите записку так, чтобы строки читались."],
+  wires:["Нажатие на квадрат поворачивает провод.","Соедините жёлтую линию от левого верхнего угла до лампы в правом нижнем."],
+  cipher:["Каждая буква дневника сдвинута по алфавиту.","Меняйте сдвиг стрелками ◀ ▶, пока не прочтёте текст.","Нужное число подсказывает маяк."],
+  lie:["Откройте блокнот (кнопка вверху) и посмотрите, когда погас маяк.","Нажмите на показание, которое этому противоречит."],
+  signal:["Посчитайте, сколько раз вспыхивает каждое окно до долгой паузы.","Нажмите окно с ритмом маяка."],
+  final:["Выберите по одному ответу на каждый из трёх вопросов.","Перед ответом перечитайте улики в блокноте."],
+  order:["Нажимайте вырезки от самого раннего события к самому позднему.","При ошибке порядок начинается заново."],
+  pairs:["Открывайте по две карточки.","Одинаковые останутся открытыми. Найдите все шесть пар."],
+  scales:["Нажимайте на ящик: он переходит на левую чашу, правую или в сторону.","Положите поровну и нажмите «Взвесить». Есть два взвешивания.","Потом нажмите «Я знаю, какой ящик тяжёлый» и выберите его."],
+  map:["Переведите каждое направление из записи в настоящее: север это восток, восток это юг и дальше по кругу.","Отсчитайте клетки от маяка 🗼.","Нажмите клетку, где остановились."],
+  lock:["Каждая строка говорит, сколько цифр из неё есть в коде.","Уберите невозможные цифры и подберите три нужные.","Выставьте код и нажмите «Открыть шкатулку»."],
+  ask:["Вспомните улики: расписку и снимок.","Нажмите на имя."],
+  slide:["Нажмите кусочек рядом с пустой клеткой: он передвинется.","Соберите фотографию. Пустое место окажется справа внизу."],
+  jugs:["Наполняйте, выливайте и переливайте воду кнопками.","При переливании вода течёт, пока одно ведро не опустеет или другое не заполнится.","Нужно 4 литра в большом."],
+  chests:["Представьте, что страница в сундуке А, и посчитайте правдивые надписи. Потом Б и В.","Нажмите сундук, при котором правдива ровно одна."],
+  flags:["Сверху приказ из флажков.","Найдите такой же флажок в таблице снизу и нажмите. Идите слева направо."],
+  lights:["Нажатие меняет эту лампу и соседние сверху, снизу и по бокам.","Добейтесь, чтобы горели все девять."],
+  end:["Здесь нет неверного ответа. Выберите, как поступили бы вы."]
+};
+const howTo = t => `<details class="how" ${P.how === false ? "" : "open"}><summary>Как решать</summary><ol>${HOW[t].map(x => `<li>${x}</li>`).join("")}</ol></details>`;
+const solvedBtn = () => `<button class="main" data-act="next">Дальше</button>`;
+const hintBtn = () => `<div class="row"><button class="ghost" data-act="hint">💡 Подсказка</button></div>`;
+const VIEW = {
+  code: () => `<p>Дверь заперта на кодовый замок. Под ковриком записка: «Год, когда я впервые зажёгся, но читай с конца».</p>${P.seen ? '<p class="say"><b>Табличка на стене</b>«Маяк Серого Мыса. Зажжён в 1894 году».</p>' : '<p class="note">Осмотрите картинку: что-то на стене можно нажать.</p>'}<div class="row">${P.d.map((v,i) => `<div class="dial"><button data-up="${i}" aria-label="Больше">▲</button><b>${v}</b><button data-down="${i}" aria-label="Меньше">▼</button></div>`).join("")}</div><button class="main" data-act="open">Открыть замок</button>`,
+  tiles: () => `<div id="tiles">${P.order.map((v,i) => `<button data-tile="${i}" class="${P.sel === i ? "sel" : ""}" aria-label="Кусочек ${i+1}" style="background-image:url(${P.img});background-position:${(v%3)*50}% ${Math.floor(v/3)*50}%"></button>`).join("")}</div>${P.done ? '<p class="note">Записка сложена. Улика в блокноте.</p>' + solvedBtn() : '<p class="note">Нажмите два кусочка, чтобы поменять их местами.</p>'}`,
+  wires: () => { const pw = powered(); return `<p class="note">⚡ Ток входит слева сверху. Лампа подключена справа внизу. Поворачивайте провода.</p><div id="wires">${P.cur.map((m,i) => { const on = pw.seen.has(i) ? "#f2b441" : "#7c95a5"; return `<button data-wire="${i}" aria-label="Провод ${i+1}"><svg viewBox="0 0 40 40">${[[1,20,0],[2,40,20],[4,20,40],[8,0,20]].filter(d => m&d[0]).map(d => `<path d="M20 20L${d[1]} ${d[2]}" stroke="${on}" stroke-width="7"/>`).join("")}<circle cx="20" cy="20" r="5" fill="${on}"/></svg></button>`; }).join("")}</div>${P.done ? '<p>Лампа вспыхнула. Под щитком блестит пуговица с якорем, а предохранитель лежит рядом целый.</p>' + solvedBtn() : ""}`; },
+  cipher: () => `<div class="code">${shift(shift(PLAIN,3),-P.n)}</div><div class="row"><button data-shift="-1">◀</button><button disabled>Сдвиг: ${P.n}</button><button data-shift="1">▶</button></div>${P.done ? '<p class="note">Запись прочитана. Улика в блокноте.</p>' + solvedBtn() : ""}`,
+  lie: () => `<p>Нажмите на показание, которое не сходится с уликами.</p>${[["Вера","«В 23:40 ставила тесто. Свет маяка пропал, я ещё удивилась»."],["Костя","«Чинил мотор в сарае. Темно было хоть глаз выколи, маяк не светил»."],["Аркадий Лунёв","«Лёг поздно. В полночь видел из окна, как маяк горит. Старик был на месте»."]].map((s,i) => `<button class="wide" data-lie="${i}" ${P.done ? "disabled" : ""}><b>${s[0]}.</b> ${s[1]}</button>`).join("")}${P.done ? '<p>Маяк погас в 23:40. В полночь видеть его свет было нельзя.</p>' + solvedBtn() : ""}`,
+  signal: () => `<p class="note">Четыре окна мигают в темноте. Нажмите то, которое подаёт знак смотрителя.</p><div class="row" id="lamps">${["Пекарня","Лодочный сарай","Склад порта","Сторожка"].map((n,i) => `<button data-win="${i}" ${P.done ? "disabled" : ""} style="width:46%"><span class="bulb" data-i="${i}" style="display:block;height:44px;border-radius:8px;background:#0a131c;margin-bottom:6px"></span>${n}</button>`).join("")}</div>${P.done ? '<p>Три вспышки, пауза. Три вспышки, пауза. Матвей Ильич жив, и он на складе.</p>' + solvedBtn() : ""}`,
+  order: () => `<p>Нажимайте вырезки по порядку: от самой ранней к поздней.</p>${P.list.map(i => { const n = P.picked.indexOf(i); return `<button class="wide ${n < 0 ? "" : "sel"}" data-clip="${i}" ${P.done ? "disabled" : ""}>${n < 0 ? "" : `<b>${n+1}.</b> `}${CLIPS[i]}</button>`; }).join("")}${P.done ? '<p class="note">Всё встало на места: порт свалил вину на капитана.</p>' + solvedBtn() : ""}`,
+  pairs: () => `<p class="note">Найдено пар: ${P.found.length/2} из ${PICS.length}</p><div class="grid g4">${P.cards.map((c,i) => { const f = P.found.includes(i), o = f || P.open.includes(i); return `<button data-card="${i}" class="${f ? "found" : o ? "open" : ""}" aria-label="Карточка ${i+1}">${o ? c : "?"}</button>`; }).join("")}</div>${P.done ? '<p>На одном снимке ящик принимает рука с перстнем в виде грифона.</p>' + solvedBtn() : ""}`,
+  scales: () => {
+    const names = side => P.side.map((v,i) => v === side ? "📦" + (i+1) : "").join(" ");
+    const grid = `<div class="grid g3">${P.side.map((v,i) => `<button data-box="${i}" ${P.done && i !== P.heavy ? "disabled" : ""} style="font-size:17px">📦 ${i+1}${P.pick ? "" : `<br><small>${["в стороне","левая","правая"][v]}</small>`}</button>`).join("")}</div>`;
+    if (P.done) return grid + '<p>В этом ящике под посудой лежит судовой колокол с надписью «Святая Анна».</p>' + solvedBtn();
+    return `<p class="note">${P.pick ? "Нажмите ящик, который считаете тяжёлым." : "Нажимайте ящики, чтобы перекладывать их на чаши."} Взвешиваний осталось: ${2-P.log.length}.</p>${P.log.map(t => `<p class="note">⚖️ ${t}</p>`).join("")}${P.pick ? "" : `<div class="pans"><div>${names(1)}</div><div>${names(2)}</div></div>`}${grid}${P.log.length < 2 && !P.pick ? '<button class="main" data-act="weigh">Взвесить</button>' : ""}<button class="wide" data-act="pickbox">${P.pick ? "Вернуться к весам" : "Я знаю, какой ящик тяжёлый"}</button>`;
+  },
+  map: () => `<p>Запись Захара, от маяка 🗼: ${LOG.map(([d,n]) => `<b>${n} на ${d}</b>`).join(", ")}. Компас сбит. Нажмите клетку, где лежит «Анна».</p><p class="note">Верх карты: настоящий север.</p><div class="grid g6">${Array.from({length:SIZE*SIZE},(_,i) => `<button data-cell="${i}" aria-label="Клетка ${i+1}">${i === HOME ? "🗼" : P.done && i === TARGET ? "⚓" : ""}</button>`).join("")}</div>${P.done ? '<p>Здесь. На дне свежие следы чужого якоря.</p>' + solvedBtn() : ""}`,
+  lock: () => `${LOCK.map(([c,t]) => `<p class="note" style="margin:4px 0;font-size:15px"><b style="letter-spacing:4px;color:var(--lamp)">${c}</b> ${t}</p>`).join("")}<div class="row">${P.d.map((v,i) => `<div class="dial"><button data-up="${i}" aria-label="Больше">▲</button><b>${v}</b><button data-down="${i}" aria-label="Меньше">▼</button></div>`).join("")}</div>${P.done ? '<p>Внутри расписка за подъём ящиков.</p>' + solvedBtn() : '<button class="main" data-act="unlock">Открыть шкатулку</button>'}`,
+  ask: () => { const s = step(); return `<p>${s.q}</p>${s.opts.map((o,i) => `<button class="wide" data-ans="${i}" ${P.done ? "disabled" : ""}>${o}</button>`).join("")}${P.done ? `<p>${s.done}</p>` + solvedBtn() : ""}`; },
+  slide: () => `<div id="slide">${P.tiles.map((v,i) => v === 8 && !P.done ? `<button class="hole" data-slide="${i}" aria-label="Пустая клетка"></button>` : `<button data-slide="${i}" aria-label="Кусочек ${v+1}" style="background-image:url(${P.img});background-position:${(v%3)*50}% ${Math.floor(v/3)*50}%"></button>`).join("")}</div>${P.done ? '<p>На снимке ваш дед у штурвала. На обороте: «Курс держим на огонь мыса».</p>' + solvedBtn() : '<p class="note">Нажимайте кусочки рядом с пустой клеткой.</p>'}`,
+  jugs: () => `<p>В большом ведре должно быть ровно 4 литра.</p><div class="jugs">${[["a",5],["b",3]].map(([k,max]) => `<div class="jug"><i style="height:${max*24}px"><u style="height:${P[k]/max*100}%"></u></i><b>${P[k]} из ${max} л</b></div>`).join("")}</div>${P.done ? '<p>Противовес сдвинулся, и люк открылся.</p>' + solvedBtn() : `<div class="two">${[["fa","Наполнить большое"],["fb","Наполнить малое"],["ea","Вылить большое"],["eb","Вылить малое"],["ab","Из большого в малое"],["ba","Из малого в большое"]].map(([k,t]) => `<button data-jug="${k}">${t}</button>`).join("")}</div><p class="note">Ходов: ${P.n}</p>`}`,
+  chests: () => `<p>Правдива только одна надпись. В каком сундуке страница?</p>${CHESTS.map(([n,t],i) => `<button class="wide" data-chest="${i}" ${P.done ? "disabled" : ""}>🧰 <b>Сундук ${n}.</b> «${t}»</button>`).join("")}${P.done ? '<p>Страница здесь. Тогда правдива только третья надпись.</p>' + solvedBtn() : ""}`,
+  flags: () => `<div class="flags">${[...WORD].map((ch,i) => `<span style="text-align:center">${flag(ch)}<b>${P.typed[i] || "·"}</b></span>`).join("")}</div><p class="note">Сигнальная книга порта. Нажимайте флажки по порядку приказа.</p><div class="flags">${[...KEYS].map(ch => `<button data-flag="${ch}" ${P.done ? "disabled" : ""}>${flag(ch)}${ch}</button>`).join("")}</div>${P.done ? '<p><b>«ГАСИ СВЕТ».</b> Вот почему капитан шёл вслепую.</p>' + solvedBtn() : ""}`,
+  lights: () => `<p>Нажатие переключает лампу и соседние. Нужно, чтобы горели все.</p><div class="grid g3">${P.lamps.map((on,i) => `<button data-lamp="${i}" class="${on ? "lit" : ""}" ${P.done ? "disabled" : ""} aria-label="Лампа ${i+1}">${on ? "💡" : ""}</button>`).join("")}</div>${P.done ? '<p>Луч режет шторм. Катер Орлова разворачивается на свет и идёт прямо к причалу, где ждёт участковый.</p>' + solvedBtn() : ""}`,
+  clock: () => { const a = (P.h%12)*30 + P.m*0.5, b = P.m*6; return `<p>Выставьте минуту, когда всё изменилось.</p><svg class="clock" viewBox="0 0 100 100" aria-label="${P.h} часов ${P.m} минут"><circle cx="50" cy="50" r="47" fill="#e8dfc8" stroke="#8a6f52" stroke-width="5"/>${Array.from({length:12},(_,i) => `<text x="${50+36*Math.sin((i+1)*Math.PI/6)}" y="${53.5-36*Math.cos((i+1)*Math.PI/6)}" font-size="9" text-anchor="middle" fill="#2a2430">${i+1}</text>`).join("")}<path d="M50 50V28" stroke="#2a2430" stroke-width="4" stroke-linecap="round" transform="rotate(${a} 50 50)"/><path d="M50 50V18" stroke="#8c2f2a" stroke-width="2.5" stroke-linecap="round" transform="rotate(${b} 50 50)"/><circle cx="50" cy="50" r="3.5" fill="#2a2430"/></svg><p class="note" style="text-align:center">${P.h} ч ${String(P.m).padStart(2,"0")} мин</p>${P.done ? '<p>Часы щёлкнули, и тайник открылся.</p>' + solvedBtn() : `<div class="two"><button data-clk="h-1">Час назад</button><button data-clk="h1">Час вперёд</button><button data-clk="m-5">5 минут назад</button><button data-clk="m5">5 минут вперёд</button></div><button class="main" data-act="settime">Остановить стрелки</button>`}`; },
+  melody: () => `<p>Повторите мелодию из четырёх звуков.</p><div class="bells">${BELLS.map(([c],i) => `<button data-bell="${i}" class="${P.ring === i ? "ring" : ""}" ${P.done || P.playing ? "disabled" : ""} aria-label="Колоколец ${i+1}">${c}</button>`).join("")}</div>${P.done ? '<p>Крышка поднялась. Внутри судовой журнал.</p>' + solvedBtn() : `<p class="note" style="text-align:center">Повторено: ${P.input} из 4${P.hinted ? ". Порядок: " + P.seq.map(b => BELLS[b][0]).join(" ") : ""}</p><button class="main" data-act="listen" ${P.playing ? "disabled" : ""}>Послушать</button>`}`,
+  word: () => `<p class="note">Нажимайте буквы по порядку.</p><div class="word">${P.done ? SECRET : P.used.map(i => P.letters[i]).join("") || "· · ·"}</div>${P.done ? '<p>Серебро. Вот что прятала темнота.</p>' + solvedBtn() : `<div class="letters">${P.letters.map((c,i) => `<button data-letter="${i}" ${P.used.includes(i) ? "disabled" : ""}>${c}</button>`).join("")}</div><button class="wide" data-act="erase">Стереть</button>`}`,
+  boats: () => `<p>Записи в портовой книге:</p><p class="say">Рыбу вёз не «Баклан» и не «Чайка».</p><p class="say">«Чайка» соли не брала.</p>${BOATS.map((n,i) => `<button class="wide" data-boat="${i}" ${P.done ? "disabled" : ""}>🛶 <b>«${n}»</b>: ${CARGO[P.sel[i]]}</button>`).join("")}${P.done ? '<p>Серебро было на «Чайке». В графе «хозяин» стоит: Орлов.</p>' + solvedBtn() : '<button class="main" data-act="checkboats">Проверить</button>'}`,
+  stars: () => `<p>Ведите курс от самой яркой звезды к самой тусклой.</p><div id="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${STARS.slice(0,P.n).map(v => v[0]+","+v[1]).join(" ")}" fill="none" stroke="#f2b441" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${[3,0,4,1,5,2].map(i => `<button data-star="${i}" class="${i < P.n ? "sel" : ""}" style="left:${STARS[i][0]}%;top:${STARS[i][1]}%" aria-label="Звезда яркости ${6-i}"><i style="width:${STARS[i][2]*2}px;height:${STARS[i][2]*2}px"></i></button>`).join("")}</div>${P.done ? '<p>Курс сошёлся. Впереди тёмный силуэт острова.</p>' + solvedBtn() : ""}`,
+  tide: () => `<p>Лодке нужно не меньше 2 метров воды. В тумане и в шквал риф не пройти.</p><table class="tide"><tr><th>Час</th><th>Вода, м</th><th>Погода</th></tr>${TIDE.map(([h,d,w]) => `<tr><td>${h}:00</td><td>${d}</td><td>${w}</td></tr>`).join("")}</table>${P.done ? '<p>В 21:00 лодка проходит между камнями, не задев ни одного.</p>' + solvedBtn() : `<div class="letters">${TIDE.map(([h]) => `<button class="morse" data-hour="${h}">${h}:00</button>`).join("")}</div>`}`,
+  morse: () => `<div id="lantern" class="lantern"></div><div class="word">${P.typed || "····"}</div>${P.done ? '<p>«АННА». Замок на двери открывается.</p>' + solvedBtn() : `<button class="main" data-act="signal">Смотреть сигнал</button><div class="letters">${Object.entries(MORSE).map(([k,v]) => `<button class="morse" data-morse="${k}">${k}<br>${v}</button>`).join("")}</div>`}`,
+  solve: () => `${QUEST.map(([q,o],k) => `<h2>${q}</h2>${o.map((t,i) => `<button class="wide ${P.a[k] === i ? "sel" : ""}" data-q="${k}:${i}" ${P.done ? "disabled" : ""}>${t}</button>`).join("")}<br>`).join("")}${P.done ? '<p><b>Всё сходится.</b> Орлов платил, Лунёв приказал, свет погас, а вину свалили на капитана.</p>' + solvedBtn() : `<button class="main" data-act="checkall" ${QUEST.every((v,k) => P.a[k] !== undefined) ? "" : "disabled"}>Закрыть дело</button>`}`,
+  end: () => {
+    if (P.end !== undefined) { const [title,text] = ENDINGS[P.end]; return `<h1>${title}</h1><p>${text}</p><p class="note">Подсказок за всю игру: ${S.hints}.</p><p class="note">Но где судовой журнал? И что стало с вашим дедом?</p><button class="main" data-act="next">Глава 4</button><button class="wide" data-act="again">Выбрать иначе</button><button class="wide" data-act="restart">Начать главу сначала</button>`; }
+    return `<p>Шторм стих. Приказ и признание у вас в руках. Что вы с ними сделаете?</p>${["Рассказать всё, и о приказе, и о смотрителе","Обнародовать приказ, но не называть Матвея Ильича","Отдать бумаги Матвею Ильичу: пусть решает сам"].map((t,i) => `<button class="wide" data-end="${i}">${t}</button>`).join("")}`;
+  },
+  final: () => {
+    if (P.end) return P.end;
+    const q = (key,title,opts) => `<h2>${title}</h2>${opts.map((o,i) => `<button class="wide ${P[key] === i ? "sel" : ""}" data-pick="${key}:${i}">${o}</button>`).join("")}<br>`;
+    return `<p>Участковый ждёт. Назовите всё, и он начнёт действовать.</p>${q("who","Кто виноват?",["Вера","Костя","Аркадий Лунёв","Никто, старик уехал сам"])}${q("why","Почему?",["Из-за долга за мотор","Смотритель увидел ночные грузы","Из ревности"])}${q("where","Где искать?",["В лодочном сарае","На складе порта","В городе у сестры"])}<button class="main" data-act="accuse" ${P.who === undefined || P.why === undefined || P.where === undefined ? "disabled" : ""}>Назвать</button>`;
+  }
+};
+
+function ending(){
+  const who = P.who === 2, why = P.why === 1, where = P.where === 1;
+  let key, title, text;
+  if (who && why && where) { key = "best"; title = "Маяк горит"; text = "Дверь склада вскрывают за десять минут. Матвей Ильич сидит на ящике и ворчит, что вы долго. Лунёва берут на причале вместе с грузом. В ту же ночь смотритель сам поднимается к фонарю."; }
+  else if (where) { key = "mid"; title = "Найден, но не всё раскрыто"; text = "Смотрителя освобождают со склада. Но обвинение рассыпается: вы не смогли объяснить, кто и зачем это сделал. Груз успевают вывезти."; }
+  else if (who) { key = "late"; title = "Пустой след"; text = "Участковый ищет не там. Пока вы теряете время, склад пустеет, а Лунёв уничтожает бумаги."; }
+  else { key = "wrong"; title = "Ошибка"; text = "Подозрение падает не на того. Городок перестаёт с вами разговаривать, а маяк остаётся без смотрителя."; }
+  if (!S.ends.includes(key)) S.ends.push(key);
+  if (key !== "best") penalty(2);
+  haptic(key === "best" ? "success" : "warning");
+  return `<h1>${title}</h1><p>${text}</p><p class="note">Открыто концовок: ${S.ends.filter(x => x[0] !== "t").length} из 4. Подсказок за главу: ${S.hints}.</p>${key === "best" ? '<p>Перед уходом Матвей Ильич суёт вам мокрый конверт: «Это всплыло из груза. Тут ваша фамилия».</p><button class="main" data-act="next">Глава 2</button>' : '<button class="main" data-act="again">Передумать и назвать заново</button>'}<button class="wide" data-act="restart">Начать главу сначала</button>`;
+}
+
+/* ---------- поиск улик, разговоры, открытки, звёзды ---------- */
+const stepBy = title => STEPS.findIndex(s => s.html && s.html.includes(">" + title + "<"));
+const ART = {
+  glasses:'<g fill="#9cc3d833" stroke="#d9c38a" stroke-width="1.6"><circle cx="-6" r="5"/><circle cx="6" r="5"/><path d="M-1 0h2"/></g>',
+  torch:'<rect x="-10" y="-3" width="15" height="7" rx="2" fill="#8d99a3"/><path d="M5-5h5v11H5z" fill="#c9d1da"/>',
+  paper:'<path d="M-8-9H5l4 4V9H-8z" fill="#e6e2d2"/><path d="M-5-3h10M-5 1h10M-5 5h7" stroke="#7a7466" stroke-width="1"/>',
+  tag:'<path d="M-8-6H4l7 6-7 6H-8z" fill="#c9a24a"/><circle cx="4" r="1.6" fill="#3a2f20"/>',
+  rope:'<g fill="none" stroke="#c2ab7c" stroke-width="2.6"><ellipse rx="10" ry="5"/><ellipse rx="6" ry="3"/><path d="M9 2q6 6 1 10"/></g>',
+  cigar:'<rect x="-10" y="-2" width="17" height="5" rx="2" fill="#7a4a2a"/><rect x="7" y="-2" width="3" height="5" fill="#e2774c"/>',
+  knife:'<path d="M-2-2L13-1 8 2H-2z" fill="#cfd8dc"/><rect x="-11" y="-3" width="9" height="6" rx="2" fill="#8a6540"/>',
+  compass:'<circle r="9" fill="#d4ac52"/><circle r="6" fill="#eef1ee"/><path d="M0-5L2 0 0 5-2 0z" fill="#c4463d"/>',
+  coin:'<circle r="7" fill="#c9d1da" stroke="#7f8b95" stroke-width="1.5"/><path d="M-2 3v-6h4M-2 0h3" stroke="#7f8b95" stroke-width="1.2" fill="none"/>',
+  key:'<g fill="none" stroke="#d4ac52" stroke-width="2.4"><circle cx="-6" r="4"/><path d="M-2 0H10M6 0v4M10 0v4"/></g>',
+  pipe:'<path d="M-11-2Q0 4 5 2V-5h7V4q-2 7-10 4Q-6 6-12 1z" fill="#5a3624"/>',
+  photo:'<rect x="-9" y="-8" width="18" height="16" fill="#e6dfcc"/><rect x="-6" y="-5" width="12" height="9" fill="#6b563d"/><circle cy="-2" r="2" fill="#e3cfae"/>',
+  post:'<rect x="-11" y="-7" width="22" height="14" rx="1.5" fill="#f4ecd4" stroke="#c4463d" stroke-width="1.2"/><rect x="3" y="-5" width="6" height="5" fill="#4a7a9a"/><path d="M-8-1h8M-8 3h10" stroke="#7a7466" stroke-width="1"/>'
+};
+const FINDS = [
+  ["Комната смотрителя","glasses","Очки смотрителя остались дома: без них он далеко бы не уехал.","Очки смотрителя",[["glasses","Очки",300,116],["torch","Фонарик",128,165],["paper","Квитанция",262,62]]],
+  ["Арестованный склад","tag","На ящиках бирки портовой службы, а рядом свежий окурок сигары.","Бирка с якорем",[["tag","Бирка",150,150],["rope","Верёвка",228,166],["cigar","Окурок",318,108]]],
+  ["На дне","dagger","Кортик с инициалами деда и его компас. Каюту никто не грабил.","Вещи капитана",[["knife","Кортик",112,180],["compass","Компас",262,118],["coin","Монета",318,164]]],
+  ["Кабинет на втором этаже","ingot","Серебряная монета в столе Орлова: такой чеканки груз не проходил по бумагам.","Серебряная монета",[["coin","Монета",262,128],["key","Ключик",118,142],["paper","Расписка",218,166]]],
+  ["Письмо на столе","photo","На фото капитан держит младенца. Это ваша мама или ваш отец.","Семейное фото",[["photo","Фото",176,104],["pipe","Трубка",284,116],["compass","Компас",112,150]]]
+];
+// [заголовок сцены, вопрос, варианты: [подпись, ответ], лучший, имя, бонусная улика]
+const TALKS = [
+  ["Пекарня Веры","Вера что-то недоговаривает. Как спросить?",[["Мягко: «Вы за него волнуетесь?»","Волнуюсь. Он говорил, что в порту по ночам горит свет, где гореть нечему. Я отмахнулась…"],["Надавить: «Вы что-то скрываете»","Я всё сказала. Доедайте булку и идите."],["Показать записку","Его почерк… Да. Больше я ничего не знаю."]],0,"Вера","Свет в порту","Вера помнит: смотритель жаловался на ночной свет в порту."],
+  ["Причал, лодка Кости","Костя хмурится. Что сделать?",[["Мягко: «Расскажи, как было»","Да нечего рассказывать. Чинил мотор и всё."],["Надавить: «Ты последний с ним ругался»","Вы на меня не вешайте! Разговор окончен."],["Показать пуговицу","Погодите… На куртке у Лунёва вчера одной такой не хватало!"]],2,"Костя","Куртка Лунёва","На куртке начальника порта не хватает пуговицы."],
+  ["Контора порта","Лунёв отвечает лениво. Как с ним говорить?",[["Мягко: «Помогите нам»","Помогаю как могу. Всего доброго."],["Надавить: «Где ваша куртка с пуговицами?»","Куртка? В чистке… А вам какое дело! Я эту вашу лампу из окна видел всю ночь!"],["Показать дневник","Бред выжившего из ума старика."]],1,"Лунёв","Куртка в чистке","Лунёв спрятал форменную куртку сразу после той ночи."],
+  ["Городской архив","Нина Сергеевна перебирает карточки. Что спросить?",[["Мягко: «Вы знали капитана?»","Он брал у меня книги про звёзды. Тихий человек, не из тех, кто врёт."],["Надавить: «Почему вы молчали сорок лет?»","Меня никто не спрашивал. И тон смените."],["Показать конверт","Фамилию вижу. Вырезки перед вами."]],0,"Нина Сергеевна","Книги о звёздах","Капитан увлекался звёздами."],
+  ["Сарай водолаза","Захар отводит глаза. Как его разговорить?",[["Мягко: «Трудная была работа?»","Работа как работа."],["Надавить: «Вы соучастник»","Тогда с участковым и поговорю."],["Показать письмо деда","…Вслепую, значит. Тогда слушайте: платили вдвое, чтобы я молчал о том, что видел на дне."]],2,"Захар","Плата за молчание","Водолазу платили вдвое за молчание."],
+  ["Маяк в шторм","Матвей Ильич дрожит. Что ему сказать?",[["Мягко: «Вы тогда не знали»","Не знал… Сорок лет считал вспышки, чтобы не думать. Спасибо, что услышали."],["Надавить: «Из-за вас погибло судно»","Да. Из-за меня. Оставьте меня."],["Молча показать письмо деда","Он отворачивается к стеклу и долго молчит."]],0,"Матвей Ильич","Сорок лет вины","Смотритель всю жизнь жалел о той ночи."]
+];
+const POSTS = [["Свет вернулся",112,96,"lit","Маяк после долгой темноты"],["Письмо",178,66,"room","Комната смотрителя"],["Флажный приказ",130,70,"storm","Шторм у мыса"],["Три шлюпки",232,62,"port","Старый причал"],["Риф",296,58,"isle","Тихий остров"]];
+FINDS.forEach(([title,id,text,name,items]) => { const st = STEPS[stepBy(title)]; st.find = {id,items}; CLUES[id] = [name,text]; ICONS[id] = "🔎"; });
+TALKS.forEach(([title,q,opts,best,who,name,text],n) => { const st = STEPS[stepBy(title)], id = "talk"+n; st.talk = {q,opts,best,who,id}; CLUES[id] = [name,text]; ICONS[id] = "💬"; });
+POSTS.forEach(([title,x,y],n) => STEPS[stepBy(title)].post = {n,x,y});
+
+const trust = () => Object.keys(S.talk).filter(k => k[0] !== "o" && S.talk[k] === 1).length;
+function penalty(n){ const c = chapter(S.step); S.pen[c] = (S.pen[c] || 0) + n; }
+function award(c){ if (!S.track[c]) return; const p = S.pen[c] || 0, n = p <= 1 ? 3 : p <= 5 ? 2 : 1; S.stars[c] = Math.max(S.stars[c] || 0, n); }
+const starText = n => n ? "★".repeat(n) + "☆".repeat(3-n) : "☆☆☆";
+const found = () => S.found[S.step] || [];
+const searching = () => step().find && found().length < step().find.items.length;
+function hot(attr,art,x,y,hint){ return `<g class="hot ${hint ? "hint" : ""}" ${attr} transform="translate(${x} ${y})"><circle r="17" fill="#000" opacity="0"/><circle class="ring" r="15"/>${ART[art]}</g>`; }
+// предметы рисуются поверх картинки, не перезапуская её анимации
+function decorate(){
+  const s = step(), pic = $("scene").querySelector("svg"); if (!pic) return;
+  const old = pic.querySelector(".items"); if (old) old.remove();
+  let html = "";
+  if (s.find) s.find.items.forEach(([art,,x,y],i) => { if (!found().includes(i)) html += hot(`data-find="${i}"`,art,x,y,P.hint === i); });
+  if (s.post && !S.cards.includes(s.post.n)) html += hot('data-post="1"',"post",s.post.x,s.post.y);
+  if (html) { const g = document.createElementNS("http://www.w3.org/2000/svg","g"); g.setAttribute("class","items"); g.innerHTML = html; pic.appendChild(g); }
+  $("scene").classList.toggle("searching", !!(s.find || (s.post && !S.cards.includes(s.post.n))));
+}
+function talkHTML(t){
+  const done = S.talk[S.step], pick = S.talk["o"+S.step];
+  if (done === undefined) return `<div class="ask">${t.q}</div>${t.opts.map((o,i) => `<button class="wide" data-talk="${i}">${o[0]}</button>`).join("")}`;
+  return `<p class="note">Вы: ${t.opts[pick][0]}</p>${say(t.who === "Лунёв" ? "Аркадий Лунёв" : t.who, t.opts[pick][1])}<p class="note">${done ? "🤝 Вам стали доверять больше. Новая запись в блокноте." : "Разговор не заладился."} Доверие городка: ${trust()} из ${TALKS.length}.</p>`;
+}
+function storyHTML(s){
+  let h = s.html;
+  if (s.farewell) h += `<p>${farewell()}</p>`;
+  const c = chapter(S.step);
+  if (s.t === "cover" && c > 0 && S.stars[c-1]) h = `<p class="note">Глава ${c} пройдена: <span class="stars">${starText(S.stars[c-1])}</span></p>` + h;
+  if (s.find) h += `<div class="ask">${searching() ? "🔎 Осмотрите картинку и нажмите на три предмета." : "Всё найдено. Запись в блокноте."}</div><div class="found">${s.find.items.map(([,n],i) => `<span class="${found().includes(i) ? "on" : ""}">${found().includes(i) ? n : "?"}</span>`).join("")}</div>`;
+  if (s.talk && !(s.find && searching())) h += talkHTML(s.talk);
+  const blocked = (s.find && searching()) || (s.talk && S.talk[S.step] === undefined);
+  return `<div class="${s.t === "cover" ? "cover" : ""}">${h}</div>` + (blocked ? (s.find && searching() ? '<div class="row"><button class="ghost" data-act="findhint">💡 Подсказка</button></div>' : "") : `<button class="main" data-act="next">${s.btn}</button>`);
+}
+const farewell = () => trust() >= 5 ? "На причал вышел весь городок: вам поверили, и молчать больше никто не хочет." : trust() >= 3 ? "Проводить вас пришли Вера и Костя." : "На причале пусто, только луч маяка провожает вас.";
+STEPS.find(s => s.btn === "Сесть в лодку").farewell = true;
+
+/* ---------- меню историй и финал ---------- */
+function showMenu(){
+  const last = STEPS.length-1, ch = chapter(S.step), started = S.step > 0;
+  const card = (pic,title,text,buttons,soon) => `<div class="case ${soon ? "soon" : ""}"><div class="pic">${SCENES[pic]()}</div><div class="body"><h2>${title}</h2><p class="note">${text}</p>${buttons}</div></div>`;
+  $("menu").innerHTML = `<div class="box"><h1>Детективные дела</h1><p class="note">Выберите историю.</p>${
+    card("lit","Дело 1. Маяк Серого Мыса", `<span style="display:block">${CHAPTERS.map((c,i) => `${i+1}. ${c[1]} <span class="stars">${starText(S.stars[i])}</span>`).join("<br>")}</span>` + (S.done ? "Раскрыто. Пройдено 5 глав из 5." : started ? `Глава ${ch+1} из 5: ${CHAPTERS[ch][1]}.` : "Пропавший смотритель и тайна сорокалетней давности. 5 глав."),
+      `<button class="main" data-act="play">${S.done || S.step === last ? "Посмотреть финал ещё раз" : started ? "Продолжить" : "Начать"}</button>${started ? '<button class="wide" data-act="newgame">Начать дело сначала</button>' : ""}`)
+  }<button class="wide" data-act="collection">🗂️ Коллекция: концовки, герои, открытки</button>${card("isle","Дело 2. Паром Северного лимана","Паром исчез вместе со всеми огнями. Скоро.","",true)}${card("manor","Дело 3. Дом под железной крышей","Два этажа, дождь и жилец, которого никто не видел. Скоро.","",true)}</div>`;
+  $("menu").classList.add("show"); $("menu").scrollTop = 0; closeCine(); SND.scene("town");
+}
+function showCollection(){
+  const ends = [["best","Маяк горит"],["mid","Найден, но не всё раскрыто"],["late","Пустой след"],["wrong","Ошибка"],...ENDINGS.map((e,i) => ["t"+i,e[0]])];
+  const met = c => c <= (S.ch || 0);
+  $("menu").innerHTML = `<div class="box"><button class="wide" data-act="backmenu">← Назад в меню</button><h1>Коллекция</h1>
+   <h2>Концовки: ${ends.filter(e => S.ends.includes(e[0])).length} из ${ends.length}</h2><div class="coll">${ends.map(([k,n],i) => { const o = S.ends.includes(k); return `<div class="${o ? "" : "lock"}">${o ? "🏁 " + n : "🔒 Не открыта"}<br><small>глава ${i < 4 ? 1 : 3}</small></div>`; }).join("")}</div>
+   <h2>Герои</h2><div class="coll people">${Object.keys(FACES).map(id => { const p = PEOPLE.find(x => x[0] === id), o = p && met(p[1]); return `<div class="${o ? "" : "lock"}">${o ? face(id) + FACES[id].n : "?"}</div>`; }).join("")}</div>
+   <h2>Открытки: ${S.cards.length} из ${POSTS.length}</h2><p class="note">По одной спрятано в каждой главе. Приглядывайтесь к картинкам.</p><div class="coll">${POSTS.map(([,,,pic,name],n) => S.cards.includes(n) ? `<div>${SCENES[pic]()}${name}</div>` : `<div class="lock">✉️ Глава ${n+1}</div>`).join("")}</div></div>`;
+  $("menu").scrollTop = 0;
+}
+const SUBS = ["Дело маяка Серого Мыса закрыто.","Имя капитана возвращено.","Лодка уходит на север, туда, где пропал паром.","Следующее дело уже ждёт.","Продолжение следует…"];
+let cineTimer;
+function closeCine(){ clearTimeout(cineTimer); $("cine").classList.remove("show","done"); $("cine").innerHTML = ""; }
+function showCine(){
+  const c = $("cine"), calm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+  closeCine(); S.done = true; save(); SND.scene("sunset");
+  c.innerHTML = `<div class="view"><svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${grad("eve","#2a2352","#f08a4b")}${grad("water","#c8663f","#0d1c33")}</defs><rect width="400" height="340" fill="url(#eve)"/><circle cx="200" cy="300" r="120" fill="#ffd27a" opacity=".16"/><circle cx="200" cy="316" r="64" fill="#ffd98a"/><rect y="340" width="400" height="360" fill="url(#water)"/><g stroke="#ffd98a" stroke-width="3" stroke-linecap="round" opacity=".55">${Array.from({length:16},(_,i) => `<path class="shimmer" style="animation-delay:-${i*.23}s" d="M${200-20-i*5+(i*37)%23} ${350+i*20}h${30+i*6}"/>`).join("")}</g><g transform="translate(0 130)"><g class="sail"><path d="M130 232Q200 264 270 232L254 226H146Z" fill="#1c1220"/><path d="M200 226V128L250 214H200Z" fill="#241728"/><circle cx="174" cy="206" r="9" fill="#1c1220"/><path d="M162 228L166 214H182L188 228Z" fill="#1c1220"/></g></g></svg></div><div id="subs">${[...SUBS.slice(0,2), farewell(), ...SUBS.slice(2)].map((t,i) => `<p style="animation-delay:${12+i*2.4}s">${t}</p>`).join("")}</div><button id="cineBtn" class="ghost" data-act="skip">Пропустить</button>`;
+  c.classList.add("show");
+  const done = () => { c.classList.add("done"); const b = $("cineBtn"); b.textContent = "В меню"; b.dataset.act = "tomenu"; b.className = "main"; };
+  if (calm) done(); else cineTimer = setTimeout(done, (12+(SUBS.length+1)*2.4)*1000);
+  c.onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.act === "skip") { e.stopPropagation(); clearTimeout(cineTimer); done(); } };
+}
+
+/* ---------- экран ---------- */
+const step = () => STEPS[S.step];
+function addClues(list){ let n = 0; for (const c of list || []) if (!S.clues.includes(c)) { S.clues.push(c); n++; } if (n) { toast("📓 Новая улика в блокноте"); SND.fx("clue"); } }
+const isText = s => s.t === "story" || s.t === "cover";
+function render(){
+  const s = step(), m = $("main"), ch = chapter(S.step);
+  if (s.t === "finale") return;
+  const pic = s.t === "wires" && P.done ? "lit" : s.t === "lights" && P.done ? "storm" : s.pic;
+  const key = S.step + ":" + pic;
+  if ($("scene").dataset.key !== key) { $("scene").innerHTML = SCENES[pic](); $("scene").dataset.key = key; } // не перезапускаем анимации
+  SND.scene(pic);
+  $("scene").classList.toggle("big", s.t === "cover" || S.step === 0);
+  $("chName").textContent = `Глава ${ch+1}. ${CHAPTERS[ch][1]}`;
+  const puzzles = STEPS.filter((x,i) => x.hints && chapter(i) === ch);
+  $("dots").innerHTML = puzzles.map(x => `<i class="${STEPS.indexOf(x) < S.step || (x === s && P.done) ? "on" : ""}"></i>`).join("");
+  if (isText(s)) m.innerHTML = storyHTML(s);
+  else m.innerHTML = `<h2>${s.title}</h2>` + (P.done || P.end !== undefined ? "" : howTo(s.t)) + VIEW[s.t]() + (s.hints && !P.done ? hintBtn() : "");
+  decorate();
+  const plaque = document.getElementById("plaque");
+  if (plaque && s.t === "code") plaque.onclick = () => { P.seen = true; haptic(); render(); };
+}
+function enter(){
+  const s = step();
+  const c = chapter(S.step);
+  if (S.step === CHAPTERS[c][0]) { if (c) award(c-1); S.pen[c] = 0; S.track[c] = 1; }
+  if (s.t === "finale") { award(4); P = {}; S.ch = 4; $("main").innerHTML = ""; save(); if (!$("menu").classList.contains("show")) showCine(); return; }
+  P = isText(s) ? {} : initPuzzle(s.t);
+  if (isText(s)) addClues(s.clues);
+  S.ch = Math.max(S.ch || 0, chapter(S.step));
+  save(); render(); const m = $("main"); m.scrollTop = 0; m.classList.remove("in"); void m.offsetWidth; m.classList.add("in");
+}
+function solve(){ P.done = true; addClues(step().clues); haptic("success"); save(); render(); $("main").scrollTop = $("main").scrollHeight; }
+function hint(){
+  const s = step(); S.hints++; penalty(1); P.hinted = (P.hinted || 0) + 1;
+  if (P.hinted === 1) { toast(s.hints[0]); save(); return; }
+  if (s.t === "tiles") { const i = P.order.findIndex((v,k) => v !== k); if (i >= 0) { const j = P.order.indexOf(i); [P.order[i],P.order[j]] = [P.order[j],P.order[i]]; P.sel = null; if (P.order.every((v,k) => v === k)) return solve(); } }
+  else if (s.t === "wires") { const i = PATH.find(k => P.cur[k] !== P.sol[k]); if (i !== undefined) P.cur[i] = P.sol[i]; if (powered().done) return solve(); }
+  else if (s.t === "pairs") { const i = P.cards.findIndex((c,k) => !P.found.includes(k)); if (i >= 0) { P.found.push(i, P.cards.findIndex((c,k) => k !== i && c === P.cards[i])); P.open = []; if (P.found.length === P.cards.length) return solve(); } }
+  else if (s.t === "slide") { if (P.path.length) slideMove(P.path[P.path.length-1]); if (P.tiles.every((v,i) => v === i)) return solve(); }
+  else if (s.t === "stars") { P.n++; if (P.n === STARS.length) return solve(); }
+  else if (s.t === "lights") { const i = [...P.need][0]; if (i !== undefined && lightPress(i)) return solve(); }
+  else toast(s.hints[1]);
+  save(); render();
+}
+
+document.addEventListener("click", e => {
+  if (e.target.closest("summary")) { P.how = e.target.closest("details").open ? false : true; return; }
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (b.id === "menuBtn") { haptic(); return showMenu(); }
+  if (d.act === "play") { haptic(); $("menu").classList.remove("show"); if (step().t === "finale") return showCine(); return render(); }
+  if (d.act === "newgame") { if (!confirmed(b)) return; S.done = false; $("menu").classList.remove("show"); return goChapter(0); }
+  if (d.act === "collection") { haptic(); return showCollection(); }
+  if (d.act === "backmenu") { haptic(); return showMenu(); }
+  if (d.act === "findhint") { S.hints++; penalty(1); P.hint = step().find.items.findIndex((x,i) => !found().includes(i)); save(); return decorate(); }
+  if (d.talk !== undefined) {
+    const t = step().talk, i = +d.talk, good = i === t.best ? 1 : 0; if (S.talk[S.step] !== undefined) return;
+    S.talk[S.step] = good; S.talk["o"+S.step] = i; if (good) addClues([t.id]); haptic(); save(); const top = $("main").scrollTop; render(); $("main").scrollTop = top; return;
+  }
+  if (d.act === "tomenu") { S.done = true; save(); return showMenu(); }
+  if (b.id === "bookBtn") { SND.fx("page"); return openBook("clues"); }
+  if (b.id === "soundBtn") { const on = !(SND.cfg.music || SND.cfg.fx); SND.set("music",on); SND.set("fx",on); soundIcon(); toast(on ? "Звук включён" : "Звук выключен"); return; }
+  if (d.snd) { SND.set(d.snd, !SND.cfg[d.snd]); soundIcon(); return openBook(tabNow); }
+  if (d.tab) return openBook(d.tab);
+  if (d.act === "close") return $("book").classList.remove("show");
+  if (d.act === "restart") { if (!confirmed(b)) return; return goChapter(chapter(S.step)); }
+  if (d.goto !== undefined) { if (!confirmed(b)) return; return goChapter(+d.goto); }
+  if (d.act === "next") { S.step = Math.min(STEPS.length-1, S.step+1); haptic(); return enter(); }
+  if (d.act === "hint") return hint();
+  if (d.up || d.down) { if (P.done) return; const i = +(d.up || d.down); P.d[i] = (P.d[i] + (d.up ? 1 : 9)) % 10; haptic(); return render(); }
+  if (d.act === "open") { if (P.d.join("") === "4981") { haptic("success"); toast("🔓 Замок щёлкнул"); S.step++; return enter(); } haptic("error"); return toast("Не открывается"); }
+  if (d.act === "unlock") { if (P.d.join("") === "042") return solve(); haptic("error"); return toast("Не открывается"); }
+  if (d.tile !== undefined && !P.done) {
+    const i = +d.tile;
+    if (P.sel === null) P.sel = i; else { [P.order[i],P.order[P.sel]] = [P.order[P.sel],P.order[i]]; P.sel = null; haptic(); if (P.order.every((v,k) => v === k)) return solve(); }
+    return render();
+  }
+  if (d.wire !== undefined && !P.done) { P.cur[+d.wire] = rot(P.cur[+d.wire]); haptic(); if (powered().done) return solve(); return render(); }
+  if (d.shift && !P.done) { P.n = (P.n + +d.shift + 32) % 32; haptic(); if (P.n === 3) return solve(); return render(); }
+  if (d.lie !== undefined) { if (d.lie === "2") return solve(); haptic("error"); return toast("Это сходится с уликами"); }
+  if (d.win !== undefined) { if (d.win === "2") return solve(); haptic("error"); return toast("Не тот ритм"); }
+  if (d.clip !== undefined) {
+    const i = +d.clip; if (P.picked.includes(i)) return;
+    if (i !== P.picked.length) { P.picked = []; haptic("error"); toast("Не сходится. Начните порядок заново"); return render(); }
+    P.picked.push(i); haptic(); if (P.picked.length === CLIPS.length) return solve(); return render();
+  }
+  if (d.card !== undefined && !P.done) {
+    const i = +d.card; if (P.open.length === 2 || P.open.includes(i) || P.found.includes(i)) return;
+    P.open.push(i); haptic();
+    if (P.open.length === 2) {
+      const [x,y] = P.open;
+      if (P.cards[x] === P.cards[y]) { P.found.push(x,y); P.open = []; if (P.found.length === P.cards.length) return solve(); }
+      else { const current = P; setTimeout(() => { if (P === current) { P.open = []; render(); } }, 800); }
+    }
+    return render();
+  }
+  if (d.box !== undefined && !P.done) {
+    const i = +d.box;
+    if (!P.pick) { P.side[i] = (P.side[i]+1) % 3; haptic(); return render(); }
+    if (i === P.heavy) return solve();
+    haptic("error"); toast("Не тот. Участковый переставил ящики, взвесьте заново"); const hinted = P.hinted; P = initPuzzle("scales"); P.hinted = hinted; return render();
+  }
+  if (d.act === "weigh") {
+    const count = side => P.side.filter(v => v === side).length, names = side => P.side.map((v,i) => v === side ? i+1 : 0).filter(Boolean).join(", ");
+    if (!count(1) || count(1) !== count(2)) return toast("Положите на чаши поровну");
+    const w = P.side[P.heavy];
+    P.log.push(`${names(1)} против ${names(2)}: ${w === 1 ? "перевесила левая" : w === 2 ? "перевесила правая" : "равновесие"}`);
+    P.side = Array(9).fill(0); haptic(); return render();
+  }
+  if (d.act === "pickbox") { P.pick = !P.pick; return render(); }
+  if (d.cell !== undefined && !P.done) { if (+d.cell === TARGET) return solve(); haptic("error"); return toast("Здесь только песок"); }
+  if (d.ans !== undefined) { if (+d.ans === step().right) return solve(); haptic("error"); return toast(step().wrong); }
+  if (d.slide !== undefined && !P.done) { if (!slideMove(+d.slide)) return; haptic(); if (P.tiles.every((v,i) => v === i)) return solve(); return render(); }
+  if (d.jug && !P.done) {
+    const k = d.jug;
+    if (k === "fa") P.a = 5; else if (k === "fb") P.b = 3; else if (k === "ea") P.a = 0; else if (k === "eb") P.b = 0;
+    else if (k === "ab") { const q = Math.min(P.a,3-P.b); P.a -= q; P.b += q; } else { const q = Math.min(P.b,5-P.a); P.b -= q; P.a += q; }
+    P.n++; haptic(); if (P.a === 4) return solve(); return render();
+  }
+  if (d.chest !== undefined) { if (d.chest === "1") return solve(); haptic("error"); return toast("Тогда правдивых надписей две"); }
+  if (d.flag && !P.done) {
+    if (d.flag !== WORD[P.typed.length]) { haptic("error"); return toast("Этот флажок выглядит иначе"); }
+    P.typed += d.flag; haptic(); if (P.typed === WORD) return solve(); return render();
+  }
+  if (d.lamp !== undefined && !P.done) { haptic(); if (lightPress(+d.lamp)) return solve(); return render(); }
+  if (d.clk && !P.done) { if (d.clk[0] === "h") P.h = (P.h - 1 + +d.clk.slice(1) + 12) % 12 + 1; else P.m = (P.m + +d.clk.slice(1) + 60) % 60; haptic(); return render(); }
+  if (d.act === "settime") { if (P.h === 11 && P.m === 40) return solve(); haptic("error"); return toast("Часы молчат"); }
+  if (d.act === "listen") return playMelody();
+  if (d.bell !== undefined && !P.done && !P.playing) {
+    const i = +d.bell, mine = P; SND.tone(BELLS[i][1]); P.ring = i; later(mine,250,() => { mine.ring = null; render(); });
+    if (i !== P.seq[P.input]) { P.input = 0; toast("Не та мелодия. Сначала"); return render(); }
+    P.input++; if (P.input === P.seq.length) { P.ring = null; return solve(); } return render();
+  }
+  if (d.letter !== undefined && !P.done) {
+    P.used.push(+d.letter); haptic(); const w = P.used.map(i => P.letters[i]).join("");
+    if (w === SECRET) return solve(); if (w.length === SECRET.length) { P.used = []; haptic("error"); toast("Такого слова нет"); } return render();
+  }
+  if (d.act === "erase") { P.used = []; return render(); }
+  if (d.boat !== undefined && !P.done) { P.sel[+d.boat] = (P.sel[+d.boat]+1) % CARGO.length; haptic(); return render(); }
+  if (d.act === "checkboats") { if (P.sel.every((v,i) => v === BOAT_ANS[i])) return solve(); haptic("error"); return toast("Не сходится с записями"); }
+  if (d.star !== undefined && !P.done) {
+    const i = +d.star; if (i < P.n) return;
+    if (i !== P.n) { P.n = 0; haptic("error"); toast("Курс сбился. Начните с самой яркой"); return render(); }
+    P.n++; haptic(); SND.tone(400+i*90); if (P.n === STARS.length) return solve(); return render();
+  }
+  if (d.hour) { if (d.hour === "21") return solve(); haptic("error"); return toast("В этот час не пройти"); }
+  if (d.act === "signal") return playSignal();
+  if (d.morse && !P.done) {
+    if (d.morse !== "АННА"[P.typed.length]) { P.typed = ""; haptic("error"); toast("Не совпадает с сигналом. Сначала"); return render(); }
+    P.typed += d.morse; haptic(); if (P.typed === "АННА") return solve(); return render();
+  }
+  if (d.q) { if (P.done) return; const [k,i] = d.q.split(":"); P.a[+k] = +i; haptic(); const top = $("main").scrollTop; render(); $("main").scrollTop = top; return; }
+  if (d.act === "checkall") { if (QUEST.every((v,k) => P.a[k] === v[2])) return solve(); haptic("error"); return toast("Где-то ошибка. Перечитайте блокнот"); }
+  if (d.end !== undefined) { P.end = +d.end; if (!S.ends.includes("t"+d.end)) S.ends.push("t"+d.end); haptic("success"); save(); render(); $("main").scrollTop = 0; return; }
+  if (d.pick) { const [k,i] = d.pick.split(":"); P[k] = +i; const top = $("main").scrollTop; render(); $("main").scrollTop = top; return; }
+  if (d.act === "accuse") { P.end = ending(); save(); render(); $("main").scrollTop = 0; return; }
+  if (d.act === "again") { P = step().t === "end" ? {} : {}; render(); $("main").scrollTop = 0; }
+});
+$("scene").addEventListener("click", e => {
+  const g = e.target.closest(".hot"); if (!g) return;
+  if (g.dataset.post) { S.cards.push(step().post.n); SND.fx("clue"); toast("✉️ Открытка в коллекции"); save(); return decorate(); }
+  const i = +g.dataset.find; if (found().includes(i)) return;
+  S.found[S.step] = [...found(), i]; P.hint = null; haptic();
+  if (!searching()) { addClues([step().find.id]); haptic("success"); }
+  save(); const top = $("main").scrollTop; render(); $("main").scrollTop = top;
+});
+function confirmed(b){ if (b.dataset.sure) return true; b.dataset.sure = "1"; b.textContent = "Нажмите ещё раз для подтверждения"; return false; }
+function goChapter(ch){
+  // улики этой и следующих глав убираем, они соберутся заново
+  const later = new Set(STEPS.slice(CHAPTERS[ch][0]).flatMap(s => [...(s.clues || []), s.find && s.find.id, s.talk && s.talk.id]));
+  STEPS.forEach((s,i) => { if (i >= CHAPTERS[ch][0]) { delete S.found[i]; delete S.talk[i]; delete S.talk["o"+i]; } });
+  S.clues = S.clues.filter(c => !later.has(c)); S.step = CHAPTERS[ch][0];
+  $("book").classList.remove("show"); enter();
+}
+let tabNow = "clues";
+function openBook(tab){
+  tabNow = tab;
+  const clues = S.clues.map(c => `<div class="entry"><span>${ICONS[c]}</span><p><b>${CLUES[c][0]}.</b> ${CLUES[c][1]}</p></div>`).reverse().join("") || "<p>Пока пусто.</p>";
+  const people = PEOPLE.filter(p => p[1] <= chapter(S.step)).map(([id,,t]) => `<div class="entry">${face(id)}<p><b>${FACES[id].n}.</b> ${t}</p></div>`).join("");
+  const chapters = CHAPTERS.map(([,name],i) => i <= (S.ch || 0) ? `<button data-goto="${i}">${i === chapter(S.step) ? "Начать заново" : "Перейти к"}: глава ${i+1}</button>` : "").join("");
+  $("page").innerHTML = `<div class="tabs"><button data-tab="clues" class="${tab === "clues" ? "on" : ""}">Улики</button><button data-tab="people" class="${tab === "people" ? "on" : ""}">Люди</button></div>${tab === "clues" ? clues : people}<div class="tabs" style="margin-top:12px">${[["music","Музыка"],["fx","Звуки"]].map(([k,n]) => `<button data-snd="${k}" class="${SND.cfg[k] ? "on" : ""}">${n}: ${SND.cfg[k] ? "вкл" : "выкл"}</button>`).join("")}</div><button data-act="close">Закрыть блокнот</button>${chapters}`;
+  $("book").classList.add("show"); $("page").scrollTop = 0;
+}
+// мигающие окна: число вспышек в серии у каждого свой
+const BEATS = [2,4,3,1];
+setInterval(() => {
+  const k = Math.floor(Date.now()/350);
+  document.querySelectorAll(".bulb").forEach(el => { const i = +el.dataset.i, t = k % (BEATS[i]*2+4); el.style.background = t < BEATS[i]*2 && t%2 === 0 ? "#f2b441" : "#0a131c"; });
+}, 100);
+
+if (tg) { tg.ready(); tg.expand(); if (tgAt("6.1")) { tg.setHeaderColor("#101d2b"); tg.setBackgroundColor("#101d2b"); } if (tgAt("7.7")) tg.disableVerticalSwipes(); }
+load(() => { if (!STEPS[S.step]) S.step = 0; if (step().t !== "finale") enter(); showMenu(); });
+})();
+</script>
+</body>
+</html>
